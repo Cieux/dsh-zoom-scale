@@ -217,6 +217,9 @@
   }
 
   var currentScale = readPreference();
+  // Cached layout→visual multiplier: the fallback reads it on every rect, window metric and
+  // pointer coordinate, so the division stays out of those paths.
+  var currentFactor = currentScale === DEFAULT_SCALE ? 1 : currentScale / 100;
   var scaleListeners = [];
 
   function subscribeScale(listener) {
@@ -256,7 +259,7 @@
   function adoptExternalScale(value) {
     var normalized = normalizeScale(value);
     if (normalized === currentScale) return;
-    currentScale = normalized;
+    setCurrentScale(normalized);
     applyScale(normalized);
     notifyScale();
   }
@@ -264,7 +267,7 @@
   function setScale(value) {
     var normalized = normalizeScale(value);
     if (normalized === currentScale) return;
-    currentScale = normalized;
+    setCurrentScale(normalized);
     writeStoredScale(normalized);
     applyScale(normalized);
     notifyScale();
@@ -380,7 +383,13 @@
 
   /** The zoom applied to the document, as a layout→visual multiplier. */
   function layoutFactor() {
-    return currentScale === DEFAULT_SCALE ? 1 : currentScale / 100;
+    return currentFactor;
+  }
+
+  /** Move the scale and its cached multiplier together. */
+  function setCurrentScale(value) {
+    currentScale = value;
+    currentFactor = value === DEFAULT_SCALE ? 1 : value / 100;
   }
 
   function rectContainsPoint(rect, x, y) {
