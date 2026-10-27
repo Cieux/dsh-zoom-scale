@@ -47,7 +47,6 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 <details open>
 <summary>0.2.0 (latest)</summary>
 
-- **Rename**: the whole surface is `dshzs` now — `window.__dshzs`, `--dshzs-scale`, and the `dshzs:*` storage keys.
 - **Geometry**: more of the page is converted — scrolling APIs (`scroll`, `scrollTo`, `scrollBy`), `currentCSSZoom`, `getScreenCTM`, `caretRangeFromPoint`, `caretPositionFromPoint`, `elementsFromPoint`, and the full pointer/wheel field set.
 - **Desktop**: the head script keeps the zoom applied while the shell restores its window bounds from `dshzs:window`.
 - **Inject**: the head script still escapes every `</script` before it is spliced in, and runs with the configured seed scale so the first paint is never at the wrong ratio.
@@ -110,7 +109,7 @@ dsh plugin add ./dsh-zoom-scale-0.2.0.tgz
 <summary>0.2.0（最新）</summary>
 
 - **几何**：覆盖更多面 —— 滚动 API（`scroll`、`scrollTo`、`scrollBy`）、`currentCSSZoom`、`getScreenCTM`、`caretRangeFromPoint`、`caretPositionFromPoint`、`elementsFromPoint`，以及完整的指针/滚轮字段。
-- **桌面**：head 脚本在桌面壳从还原窗口包围盒时保持缩放已应用。
+- **桌面**：head 脚本在桌面壳从`dshzs:window`还原窗口包围盒时保持缩放已应用。
 - **注入**：head 脚本拼接前仍会转义所有 `</script`，并带着配置的初始缩放值运行，首帧不会以错误比例绘制。
 
 </details>
