@@ -109,9 +109,8 @@ dsh plugin add ./dsh-zoom-scale-0.2.0.tgz
 <details open>
 <summary>0.2.0（最新）</summary>
 
-- **重命名**：整套接口统一为 `dshzs` —— `window.__dshzs`、`--dshzs-scale` 与 `dshzs:*` 存储键。
 - **几何**：覆盖更多面 —— 滚动 API（`scroll`、`scrollTo`、`scrollBy`）、`currentCSSZoom`、`getScreenCTM`、`caretRangeFromPoint`、`caretPositionFromPoint`、`elementsFromPoint`，以及完整的指针/滚轮字段。
-- **桌面**：head 脚本在桌面壳从 `dshzs:window` 还原窗口包围盒时保持缩放已应用。
+- **桌面**：head 脚本在桌面壳从还原窗口包围盒时保持缩放已应用。
 - **注入**：head 脚本拼接前仍会转义所有 `</script`，并带着配置的初始缩放值运行，首帧不会以错误比例绘制。
 
 </details>
