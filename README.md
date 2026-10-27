@@ -42,6 +42,16 @@ dsh plugin add ./dsh-zoom-scale-0.2.0.tgz
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
 
+## Compatibility
+
+- **Do not set `zoom` on the root.** The shim owns `html { zoom }`; a second `html` declaration overwrites it (or is overwritten, depending on cascade order) and desynchronises every conversion. `zoom` on a descendant multiplies with the root zoom, so leave `zoom` alone outside the shim.
+- **Do not use `transform: scale()` to zoom.** It multiplies with the root zoom, creates a containing block that re-anchors `position: fixed` overlays (the shim cannot correct that), makes `getBoundingClientRect` disagree with the conversions, and stretches glyphs instead of re-rasterising them.
+- **Do not write `--dshzs-scale`.** The shim rewrites it on every change; an inline value on `<html>` wins over the shim's stylesheet and breaks every converted length. Read the variable, never write it.
+- **Viewport units are rewritten** in stylesheets and in rules added through `insertRule`, `replaceSync` and `adoptedStyleSheets`. Inline `style` attributes are converted too, but only after they are observed, so put first-paint-critical measurements in stylesheet rules.
+- **Colours: use the `--dsw-*` tokens.** Hard-coded colours do not follow the dark theme.
+- **To read the current scale**, use `window.__dshzs?.get()` or `html[data-dshzs]` (set by the client half, absent at 100 %). Do not read `documentElement.style.zoom`: in shim mode the zoom lives in a `<style>` element and only the fallback path writes it inline. At 100 % that style is empty and `data-dshzs` is absent — that does not mean the plugin is missing.
+- **Do not install a second shim.** `window.__dshzs` has one owner; wrapping the same properties again divides every rect twice. Drive the existing object with `set()`.
+
 ## Changelog
 
 <details open>
@@ -102,6 +112,16 @@ dsh plugin add ./dsh-zoom-scale-0.2.0.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
+
+## 与其它 CSS / 插件共处
+
+- **不要给根元素写 `zoom`**：`html { zoom }` 归 shim 所有，再写一条会覆盖它（或被它覆盖，取决于层叠顺序），换算随之错位；而**后代元素**上的 `zoom` 会与根缩放相乘，所以 shim 之外不要碰 `zoom`。
+- **不要用 `transform: scale()` 做缩放**：它会与根缩放相乘，创建新的包含块使 `position: fixed` 浮层改相对它定位（shim 修正不了），让 `getBoundingClientRect` 与换算结果不一致，而且文字是被拉伸而非重新栅格化。
+- **不要写 `--dshzs-scale`**：shim 每次换档都会重写它；写在 `<html>` 内联样式上反而会赢过 shim 的样式表，让所有换算长度失效。请读它，不要写它。
+- **视口单位会被改写**：样式表里的 `100vh` 变成 `calc(100vh / var(--dshzs-scale, 1))`，运行时经 `insertRule`、`replaceSync`、`adoptedStyleSheets` 插入的规则同样接管。内联 `style` 也会转换，但要等它被观察到，所以首帧就要准确的尺寸优先写成样式表规则。
+- **颜色用 `--dsw-*` 令牌**：硬编码颜色不会跟随暗色主题。
+- **判断当前缩放**用 `window.__dshzs?.get()`（百分比）或 `html[data-dshzs]`（由客户端那一半写入，100 % 时不存在）。不要读 `documentElement.style.zoom`：shim 模式下 zoom 写在 `<style>` 里，只有降级路径才写内联；100 % 时那条样式表是空的、也没有 `data-dshzs`，但这不代表插件没装。
+- **不要再装一套 shim**：`window.__dshzs` 只有一个持有者，重复包装同一批属性会让每个 rect 被除两次。要接管请调用它的 `set()`。
 
 ## 变更记录
 
