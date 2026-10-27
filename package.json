@@ -1,0 +1,67 @@
+{
+  "name": "dsh-zoom-scale",
+  "version": "0.2.0",
+  "description": "Interface zoom for DSH: a complete page-zoom shim (rects, viewport units, media queries and pointer math converted), with Ctrl+wheel, a session-header stepper and a settings row.",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-zoom",
+    "cordis",
+    "zoom",
+    "interface-zoom",
+    "accessibility"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "node --check client.js && node --check index.js && node --check lib/shim.cjs",
+    "test": "node --test",
+    "test:browser": "node --test browser/geometry.mjs"
+  },
+  "main": "index.js",
+  "exports": {
+    ".": {
+      "default": "./index.js"
+    },
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-host-webserver": "^0.2.1-rc.2",
+    "@deepseek-ai/schemastery": "^3.18.5",
+    "jsdom": "^29.1.1",
+    "playwright": "^1.64.1"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.18.3"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  }
+}
