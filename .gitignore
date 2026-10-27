@@ -1,3 +1,4 @@
 node_modules/
 *.tgz
 .DS_Store
+# ruleset probe (removed after verification)
