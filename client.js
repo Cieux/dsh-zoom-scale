@@ -520,6 +520,9 @@
     // shim instead of writing `zoom` on the root themselves.
     var shim = scaleService();
     if (shim !== null) {
+      // The head shim can appear after the fallback was installed (a slow desktop boot injection,
+      // a reload). Two shims would divide every rect twice, so the fallback yields right here.
+      if (fallbackRestore !== null) uninstallFallbackShim();
       shim.set(scale);
       if (scale === DEFAULT_SCALE) root.removeAttribute('data-dshzs');
       else root.setAttribute('data-dshzs', String(scale));
