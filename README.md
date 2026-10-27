@@ -37,7 +37,7 @@ Converted declarations follow `--dshzs-scale`, so a scale change only re-derives
 dsh plugin add /path/to/dsh-zoom-scale
 
 # or from the packaged artifact
-dsh plugin add ./dsh-zoom-scale-0.2.1.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.2.tgz
 ```
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
@@ -55,13 +55,12 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Changelog
 
 <details open>
-<summary>0.2.1 (latest)</summary>
+<summary>0.2.2 (latest)</summary>
 
+- **Performance**: `matchMedia` short-circuits queries with no length or resolution bound before the native call, and the geometry fallback keeps its layout→visual factor cached instead of dividing on every read.
+- **Performance**: a burst of DOM mutations now triggers one stylesheet scan per microtask instead of one per observer callback, and leaf nodes skip the `[style]` subtree query.
 - **Shim lifecycle**: a second install disposes the previous instance first, `dispose()` is idempotent and only clears `window.__dshzs` while it still owns it, and the client fallback yields the moment the head shim appears — no rect is ever divided twice.
-- **Performance**: `currentCSSZoom` returns the native value at 100 % instead of forcing a synchronous layout.
-- **Geometry**: scrolling APIs, `currentCSSZoom`, `getScreenCTM`, caret hit testing and the full pointer/wheel field set are converted.
-- **Desktop**: the head script keeps the zoom applied while the shell restores its window bounds from `dshzs:window`.
-- **Inject**: the head script escapes every `</script` before it is spliced in and runs with the configured seed scale, so the first paint is never at the wrong ratio.
+- **Geometry**: scrolling APIs, `currentCSSZoom`, `getScreenCTM`, caret hit testing and the full pointer/wheel field set are converted; `currentCSSZoom` returns the native value at 100 % instead of forcing a synchronous layout.
 
 </details>
 
@@ -110,7 +109,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 dsh plugin add /path/to/dsh-zoom-scale
 
 # 或安装打包产物
-dsh plugin add ./dsh-zoom-scale-0.2.1.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.2.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
@@ -128,13 +127,12 @@ dsh plugin add ./dsh-zoom-scale-0.2.1.tgz
 ## 变更记录
 
 <details open>
-<summary>0.2.1（最新）</summary>
+<summary>0.2.2（最新）</summary>
 
+- **性能**：`matchMedia` 对不含长度或分辨率边界的查询先短路，不再调用原生实现；几何兜底把 layout→visual 系数缓存下来，不再每次读取都做除法。
+- **性能**：一批 DOM 变更现在每个 microtask 只触发一次样式表扫描（而不是每次 observer 回调一次），叶子节点也跳过 `[style]` 子树查询。
 - **shim 生命周期**：重复安装会先卸载上一个实例；`dispose()` 幂等，且只在自己仍持有 `window.__dshzs` 时才删除它；head shim 一出现，客户端兜底实现立即让位 —— 同一个 rect 不会被除两次。
-- **性能**：`currentCSSZoom` 在 100 % 时直接返回原生值，不再触发同步布局。
-- **几何**：换算滚动 API、`currentCSSZoom`、`getScreenCTM`、caret 命中测试与完整的指针/滚轮字段。
-- **桌面**：head 脚本在桌面壳从 `dshzs:window` 还原窗口包围盒时保持缩放已应用。
-- **注入**：head 脚本拼接前转义所有 `</script`，并带着配置的初始缩放值运行，首帧不会以错误比例绘制。
+- **几何**：换算滚动 API、`currentCSSZoom`、`getScreenCTM`、caret 命中测试与完整的指针/滚轮字段；`currentCSSZoom` 在 100 % 时直接返回原生值，不再触发同步布局。
 
 </details>
 
