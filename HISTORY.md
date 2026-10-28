@@ -1,0 +1,84 @@
+# 版本历史
+
+## 0.1.0
+
+首个可安装版本：设置行、会话头部控件、`Ctrl` + 滚轮，以及只存在于 `client.js` 里的几何 shim —— 只换算 `getBoundingClientRect`、窗口尺寸与指针坐标。没有 head 注入，没有视口单位 / 媒体查询 / 命中测试换算，也没有键盘快捷键。
+
+## 0.1.1
+
+**背景**：页面能放大，但 `position: fixed` 的菜单与 tooltip 向左上漂移，离原点越远越明显。
+
+**根因**：两份几何 shim 同时生效 —— 同一个 rect 被除以缩放两次。看起来是定位算错，实际是算了两遍。
+
+**改动**：整份插件首次落库（head 注入、client、CSS、locale），并且 client 的 shim 在 `window.__dshzs` 存在且提供 `set` 时让位。
+
+
+## 0.1.2
+
+`lib/shim.cjs` 以 head 脚本形式成为唯一主实现；client 那份降级为「只在 head shim 缺失时安装」的路径。浮层不再被除两次，桌面 boot 注入失败时也仍有换算，而不是退化成裸 `zoom`。
+
+
+## 0.1.3
+
+DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到：
+
+- 接管 `CSSStyleSheet.insertRule` / `replaceSync`，插入即转换；`@media` 前导保留原文，换档时重新推导；
+- 认领 `Ctrl`/`⌘` + `=`、`-`、`0`；
+- 滚轮累计保留余数并识别 `deltaMode`（行 / 页）；
+- 支持 `1e3vw` 这类指数写法。
+
+**新坑**：宿主的页面缩放与菜单加速键会抢同一批按键，所以处理器需要 `preventDefault`，并要对已被处理的按键让路。
+
+
+## 0.1.4
+
+一批积累的修复：
+
+| 问题 | 改法 |
+|---|---|
+| 每次换档都全量重扫样式表 | 全量扫描只在安装时做一次；换档只重新推导媒体查询边界 |
+| 每次调用都新建 `RegExp` | 预编译；`matchMedia` 路径在 20 万次调用下从约 36 ms 降到约 6 ms |
+| `load` 监听处理所有资源 | 只关心 `LINK` / `STYLE` |
+| `nativeViewArea` 用选择器 | 改为读属性，避免走选择器引擎 |
+| `WeakRef` 集合永不释放 | `FinalizationRegistry` 清理 |
+| 设置行显示 250 % 的显示器缩放 | 把 shim 乘上的 `devicePixelRatio` 再除回去 |
+| `Config.scale` 50–200/步 1 与 client 的 75–200/步 5 冲突 | 两边对齐 |
+| 没有读屏播报 | 加 `role="status" aria-live="polite"` |
+| 没有自动化测试 | `node:test` + jsdom + CI |
+
+**流程教训**：所有修复都是等有人报错才做，没有一条测试能提前拦住。
+
+## 0.1.5
+
+**风险**：`index.js` 把约 28 KB 的 shim 源码字符串化塞进 `<head>`（0.1.5 时约 27 KB，现在是 28.6 KB）。源码里只要出现一个 `</script`，HTML 就被截断，整段脚本静默失效。
+
+**改动**：`escapeScriptText()` 转义 `</script`；新增注入契约测试，断言只有一个 head 脚本、能独立执行、且位于 module script 之前。
+
+> 那个测试没有随代码进入本仓库 —— 当前仓库里没有任何测试套件。
+
+## 0.2.0
+
+**几何**：换算面扩大 —— 滚动 API（`scroll`、`scrollTo`、`scrollBy`）、`currentCSSZoom`、`getScreenCTM`、`caretRangeFromPoint`、`caretPositionFromPoint`、`elementsFromPoint`，以及完整的指针/滚轮字段。
+
+**桌面**：head 脚本在桌面壳从 `dshzs:window` 还原窗口包围盒时保持缩放已应用。
+
+**兜底**：client 那份继续保留，仅在 `window.__dshzs` 缺失时安装。
+
+
+## 0.2.1
+
+- 重复安装会先卸载上一个 shim；`dispose()` 幂等，倒序原地执行 undo（不反转数组），且只在自己仍持有 `window.__dshzs` 时才清除它。
+- head shim 出现后，客户端兜底在下一次 `applyZoom` 时立即卸载让位。
+- `currentCSSZoom` 在 100 % 时返回原生值，不再触发同步布局。
+
+## 0.2.2
+
+- 几何兜底缓存 layout→visual 系数，不再每次读取都做除法。
+- 不含长度或分辨率边界的 `matchMedia` 查询在任何分配之前直接返回原生列表。
+- 一批 DOM 变更合并为每个 microtask 一次样式表扫描；叶子节点跳过 `[style]` 子树查询。
+
+## 已知缺口
+
+- 仓库内没有任何测试套件。CI 只做三个入口文件的 `node --check` 与 `npm pack --dry-run`。
+- `package.json` 仍声明 `npm test` / `npm run test:browser`，但这两套测试在这里都不存在。
+- 0.1.3 提到的「对已被处理的按键让路」（`event.defaultPrevented`）在当前 `handleZoomKey` 里不存在：它只做 `preventDefault()` + `stopPropagation()`，不判断前面是否已处理。
