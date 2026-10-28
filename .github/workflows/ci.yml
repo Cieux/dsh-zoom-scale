@@ -18,8 +18,8 @@ jobs:
         with:
           node-version: '24'
 
-      # --ignore-scripts keeps dependency post-install scripts from running; the only
-      # devDependency is jsdom, which needs none.
+      # --ignore-scripts keeps dependency post-install scripts from running; the unit suite
+      # needs jsdom only, and the browser download happens in the other job.
       - name: Install dependencies
         run: npm install --no-audit --no-fund --ignore-scripts
 
@@ -44,3 +44,32 @@ jobs:
 
       - name: Package dry-run
         run: npm pack --dry-run
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --ignore-scripts
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Geometry tests
+        shell: bash
+        run: |
+          set +e
+          npm run test:browser > browser-output.txt 2>&1
+          status=$?
+          cat browser-output.txt
+          if [ "$status" -ne 0 ]; then
+            { grep -E "✖|not ok" browser-output.txt | head -5; grep -E "expected:|actual:|browser/geometry\.mjs:[0-9]+" browser-output.txt | head -8; } | while IFS= read -r line; do
+              echo "::error::${line//'%'/'%25'}"
+            done
+            exit "$status"
+          fi
