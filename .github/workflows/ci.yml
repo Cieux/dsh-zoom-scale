@@ -18,6 +18,27 @@ jobs:
         with:
           node-version: '24'
 
+      # --ignore-scripts keeps dependency post-install scripts from running; the only
+      # devDependency is jsdom, which needs none.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --ignore-scripts
+
+      - name: Unit tests
+        shell: bash
+        run: |
+          set +e
+          npm test > test-output.txt 2>&1
+          status=$?
+          cat test-output.txt
+          if [ "$status" -ne 0 ]; then
+            # Surface the tail of the run as check annotations so the failure is diagnosable
+            # from the API without downloading logs.
+            tail -12 test-output.txt | while IFS= read -r line; do
+              echo "::error::${line//'%'/'%25'}"
+            done
+            exit "$status"
+          fi
+
       - name: Syntax check
         run: npm run check
 
