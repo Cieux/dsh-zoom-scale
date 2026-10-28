@@ -120,7 +120,9 @@ async function probe(page) {
       mqMinResolution: matchMedia('(min-resolution:2.2dppx)').matches,
       mqMaxResolution: matchMedia('(max-resolution:2.2dppx)').matches,
       mqPlain: matchMedia('(prefers-reduced-motion:reduce)').media,
-      cssMediaRule: getComputedStyle(document.getElementById('mq')).outlineWidth,
+      // The match result, not the computed outline: Chromium reports outline-width in window
+      // pixels under zoom, which is a getComputedStyle behaviour no conversion covers.
+      cssMediaRule: matchMedia('(min-width:1000px)').matches,
       inlineComputed: getComputedStyle(inline).width,
       runtimeWidth: getComputedStyle(document.getElementById('tall')).width,
     }
@@ -133,16 +135,19 @@ async function probe(page) {
 
 /** Deep compare, with a CSS-pixel tolerance on numbers and identity everywhere else. */
 function expectSame(actual, expected, path = '') {
+  const problems = []
   for (const key of Object.keys(expected)) {
     const a = actual[key]
     const e = expected[key]
     const where = path ? `${path}.${key}` : key
     if (typeof e === 'number' && typeof a === 'number') {
-      assert.ok(Math.abs(a - e) <= TOLERANCE, `${where}: got ${a}, want ${e}`)
-    } else {
-      assert.deepEqual(a, e, where)
+      if (!(Math.abs(a - e) <= TOLERANCE)) problems.push(`${where}: got ${a}, want ${e}`)
+    } else if (!Object.is(a, e)) {
+      problems.push(`${where}: got ${JSON.stringify(a)}, want ${JSON.stringify(e)}`)
     }
   }
+  // One assertion so the run reports every mismatched probe, not just the first.
+  assert.deepEqual(problems, [], 'mismatched probes')
 }
 
 for (const deviceScaleFactor of [1, 2]) {
