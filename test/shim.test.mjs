@@ -174,7 +174,9 @@ test('matchMedia without a length bound is handed back untouched', () => {
 
 test('matchMedia keeps the caller query while the shim owns the matching', () => {
   const window = mount();
+  console.log('[diag] before install:', typeof window.matchMedia, 'own:', Object.prototype.hasOwnProperty.call(window, 'matchMedia'));
   const shim = installScaleShim(100);
+  console.log('[diag] after install:', typeof window.matchMedia);
   shim.set(125);
 
   const withBound = window.matchMedia('(min-width: 900px)');
