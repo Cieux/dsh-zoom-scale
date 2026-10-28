@@ -68,7 +68,7 @@ jobs:
           status=$?
           cat browser-output.txt
           if [ "$status" -ne 0 ]; then
-            tail -12 browser-output.txt | while IFS= read -r line; do
+            { grep -E "✖|not ok" browser-output.txt | head -5; grep -E "expected:|actual:|browser/geometry\.mjs:[0-9]+" browser-output.txt | head -8; } | while IFS= read -r line; do
               echo "::error::${line//'%'/'%25'}"
             done
             exit "$status"
