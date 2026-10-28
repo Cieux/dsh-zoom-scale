@@ -40,14 +40,27 @@ function mount(html = '<!doctype html><html><head></head><body></body></html>') 
   const dom = new JSDOM(html, { pretendToBeVisual: true, url: 'http://127.0.0.1:5000/' });
   const window = dom.window;
 
-  // jsdom does not implement matchMedia; a minimal stand-in keeps the shim's wrapper testable.
+  // jsdom does not implement matchMedia; a stand-in that really evaluates width queries keeps the
+  // shim's wrapper testable, including the change a scale flip has to report.
   if (typeof window.matchMedia !== 'function') {
+    const evaluate = (media) => {
+      const viewport = window.innerWidth;
+      const min = /min-width:\s*([\d.]+)px/i.exec(media);
+      if (min) return viewport >= Number(min[1]);
+      const max = /max-width:\s*([\d.]+)px/i.exec(media);
+      if (max) return viewport <= Number(max[1]);
+      return false;
+    };
     class StandInMediaQueryList extends window.EventTarget {
       constructor(media) {
         super();
-        this.media = media;
-        this.matches = false;
-        this.onchange = null;
+        this._media = String(media);
+      }
+      get media() {
+        return this._media;
+      }
+      get matches() {
+        return evaluate(this._media);
       }
       addListener(listener) {
         this.addEventListener('change', listener);
@@ -202,6 +215,28 @@ test('matchMedia keeps the caller query while the shim owns the matching', () =>
   assert.equal(withBound.media, '(min-width: 900px)');
   assert.equal(typeof withBound.addListener, 'function');
   assert.equal(typeof withBound.removeListener, 'function');
+
+  shim.dispose();
+});
+
+test('a scale change reports a match flip to onchange and listeners, in order', () => {
+  const window = mount();
+  const shim = installScaleShim(100);
+  // jsdom reports a 1024 px layout viewport: this matches at 100 % and not at 125 %.
+  const mq = window.matchMedia('(min-width: 1000px)');
+  assert.equal(mq.matches, true);
+
+  const order = [];
+  mq.onchange = () => order.push('onchange');
+  mq.addEventListener('change', () => order.push('listener'));
+
+  shim.set(125);
+  assert.equal(mq.matches, false);
+  assert.deepEqual(order, ['onchange', 'listener']);
+
+  shim.set(100);
+  assert.equal(mq.matches, true);
+  assert.deepEqual(order, ['onchange', 'listener', 'onchange', 'listener']);
 
   shim.dispose();
 });
