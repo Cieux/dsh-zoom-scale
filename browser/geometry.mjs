@@ -182,6 +182,23 @@ test('at 100 % the shim is a no-op', async () => {
   assert.deepEqual(actual, expected)
 })
 
+test('a scale change after a 100 % mount converts the sheets', async () => {
+  // At 100 % the full pass is deferred until something needs it, so this transition is what primes
+  // it; the result has to match a page that was installed zoomed from the start.
+  const control = await open({ scale: 125 })
+  const expected = await probe(control)
+  await control.close()
+
+  const page = await open({ scale: 100 })
+  await page.evaluate(() => window.__shim.set(125))
+  const actual = await probe(page)
+  await page.close()
+
+  delete expected.dpr
+  delete actual.dpr
+  expectSame(actual, expected)
+})
+
 test('a scale change moves an open list and keeps rects in layout pixels', async () => {
   const page = await open({ scale: 125 })
   const out = await page.evaluate(async () => {

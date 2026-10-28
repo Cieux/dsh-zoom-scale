@@ -37,7 +37,7 @@ Converted declarations follow `--dshzs-scale`, so a scale change only re-derives
 dsh plugin add /path/to/dsh-zoom-scale
 
 # or from the packaged artifact
-dsh plugin add ./dsh-zoom-scale-0.2.3.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.4.tgz
 ```
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
@@ -55,15 +55,13 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Changelog
 
 <details open>
-<summary>0.2.3 (latest)</summary>
+<summary>0.2.4 (latest)</summary>
 
-- **Geometry**: `IntersectionObserver` entries are converted at the prototype getters — `boundingClientRect`, `intersectionRect` and `rootBounds` now share the CSS-pixel space of `getBoundingClientRect`.
-- **Geometry**: shadow roots are scanned and watched through an `attachShadow` hook, and `@import` sheets are walked through `rule.styleSheet`; rules loaded either way are now converted.
-- **Fix**: resolution media queries are no longer scaled. The query engine compares the physical display, which zoom does not change, so scaling the bounds only moved them further from the scaled `devicePixelRatio`.
-- **Fix**: the settings row divides `devicePixelRatio` only when the head shim is present, so the fallback path no longer reports a 1× display as 80 % at 125 %.
-- **Fix**: `useZoomScale` re-syncs on subscribe, closing the window where a scale change between render and effect was lost.
-- **Shim**: `scaleViewportUnits` is idempotent on its own output, so a second pass over an already converted declaration cannot nest another `calc()`.
-- **Tests**: jsdom unit tests, string-rule tests, a Chromium geometry suite and a benchmark; CI runs the unit job and a browser job.
+- **Performance**: the `matchMedia` stand-in is one shared prototype instead of seven descriptors per list, serialized query text is cached per source, and `onchange` runs in listener position.
+- **Performance**: at 100 % the full stylesheet pass is deferred until the first real scale change (or an idle callback), so most sessions no longer pay for it before the first paint.
+- **Robustness**: `patch()` keeps whichever half the caller supplied instead of merging an accessor with a value, which used to throw `TypeError`.
+- **Memory**: media-query lists are held weakly, so CSS-in-JS churn no longer keeps dropped sheets alive.
+- **Compatibility**: `getClientRects()` returns a `DOMRectList`-shaped object, so `Array.isArray()` no longer flips with the scale.
 
 </details>
 
@@ -112,7 +110,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 dsh plugin add /path/to/dsh-zoom-scale
 
 # 或安装打包产物
-dsh plugin add ./dsh-zoom-scale-0.2.3.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.4.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
@@ -130,15 +128,13 @@ dsh plugin add ./dsh-zoom-scale-0.2.3.tgz
 ## 变更记录
 
 <details open>
-<summary>0.2.3（最新）</summary>
+<summary>0.2.4（最新）</summary>
 
-- **几何**：`IntersectionObserver` 的条目改为在原型 getter 上换算 —— `boundingClientRect`、`intersectionRect`、`rootBounds` 现在与 `getBoundingClientRect` 同处 CSS 像素空间。
-- **几何**：shadow root 通过 `attachShadow` 钩子被扫描与监听，`@import` 的样式表改走 `rule.styleSheet` 递归；两条路径进来的规则都会被换算。
-- **修复**：分辨率媒体查询不再缩放。查询引擎比较的是物理显示，缩放并不改变它，缩放边界只会让它与放大后的 `devicePixelRatio` 越离越远。
-- **修复**：设置行只在 head shim 存在时才除 `devicePixelRatio`，降级路径不再把 1× 屏的 125 % 报成 80 %。
-- **修复**：`useZoomScale` 在订阅时补一次同步，堵住 render 与 effect 之间丢换档的窗口。
-- **shim**：`scaleViewportUnits` 对自己产出的值幂等，二次处理已换算的声明不会再套一层 `calc()`。
-- **测试**：jsdom 单元测试、字符串规则测试、Chromium 几何套件与基准；CI 拆成单元 job 与浏览器 job。
+- **性能**：`matchMedia` 替身改为共享原型（不再是每条列表定义 7 个描述符），序列化查询文本按 source 缓存，`onchange` 在 listener 位置运行。
+- **性能**：100 % 时不再全量扫描样式表 —— 推迟到首次真正换档（或空闲回调预热），多数会话因此省掉首帧前的那一遍。
+- **健壮性**：`patch()` 不再把访问器与 `value` 混进同一个描述符（那会抛 `TypeError`），而是保留调用方给的那一半。
+- **内存**：媒体查询列表改弱引用，CSS-in-JS 反复增删样式表不再累积。
+- **兼容性**：`getClientRects()` 返回 `DOMRectList` 形状的对象，`Array.isArray()` 不再随缩放变化。
 
 </details>
 

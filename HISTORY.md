@@ -86,9 +86,17 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - `scaleViewportUnits` 对自身输出幂等，二次处理已换算的声明不会再套一层 `calc()`。
 - 三套测试（字符串规则、jsdom、Chromium 几何）与基准入仓；CI 拆成单元 job 与浏览器 job。
 
+## 0.2.4
+
+- `matchMedia` 替身改为共享原型 + `STATE` symbol：每次调用不再定义 7 个描述符，序列化文本按 source 缓存（上限 128 条），`onchange` 作为真实 listener 运行。
+- 100 % 时不再全量扫描样式表：首次真正换档（或 `requestIdleCallback` 超时预热）才 prime；shadow root 的首次扫描同样并入 prime。
+- `patch()` 遇到「原属性是访问器、新描述符带 `value`」时保留调用方给的那一半，不再抛 `TypeError`。
+- 媒体查询列表改弱引用（`WeakMap` 存文本 + `WeakRef` 集合遍历），CSS-in-JS 反复增删样式表不再累积。
+- `getClientRects()` 返回 `DOMRectList` 形状的普通对象：`Array.isArray()` 恒定，不再对数组 `setPrototypeOf`。
+- 几何套件新增「100 % 挂载后再换档」用例，守住 prime 路径与直接以该档安装的结果一致。
+
 ## 已知缺口
 
 - 桌面窗口记忆（`dshzs:window`）只有读取路径，没有写入路径 —— 该功能从未生效。
-- 100 % 时安装仍会全量扫描样式表（首屏前，约 13 ms 量级），尚未延迟到首次换档。
 - 降级路径（`client.js` 内那份 shim）与 `lib/shim.cjs` 是两套实现，只在共同覆盖的 rect / 窗口尺寸 / 指针三项上行为一致。
 - 0.1.3 提到的「对已被处理的按键让路」（`event.defaultPrevented`）在当前 `handleZoomKey` 里不存在：它只做 `preventDefault()` + `stopPropagation()`，不判断前面是否已处理。
