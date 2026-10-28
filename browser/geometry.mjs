@@ -16,6 +16,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
 import { chromium } from 'playwright'
 
 const SHIM = readFileSync(new URL('../lib/shim.cjs', import.meta.url), 'utf8')
@@ -142,7 +143,7 @@ function expectSame(actual, expected, path = '') {
     const where = path ? `${path}.${key}` : key
     if (typeof e === 'number' && typeof a === 'number') {
       if (!(Math.abs(a - e) <= TOLERANCE)) problems.push(`${where}: got ${a}, want ${e}`)
-    } else if (!Object.is(a, e)) {
+    } else if (!isDeepStrictEqual(a, e)) {
       problems.push(`${where}: got ${JSON.stringify(a)}, want ${JSON.stringify(e)}`)
     }
   }
