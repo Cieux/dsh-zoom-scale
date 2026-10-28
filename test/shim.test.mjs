@@ -39,6 +39,26 @@ const GLOBALS = [
 function mount(html = '<!doctype html><html><head></head><body></body></html>') {
   const dom = new JSDOM(html, { pretendToBeVisual: true, url: 'http://127.0.0.1:5000/' });
   const window = dom.window;
+
+  // jsdom does not implement matchMedia; a minimal stand-in keeps the shim's wrapper testable.
+  if (typeof window.matchMedia !== 'function') {
+    class StandInMediaQueryList extends window.EventTarget {
+      constructor(media) {
+        super();
+        this.media = media;
+        this.matches = false;
+        this.onchange = null;
+      }
+      addListener(listener) {
+        this.addEventListener('change', listener);
+      }
+      removeListener(listener) {
+        this.removeEventListener('change', listener);
+      }
+    }
+    window.matchMedia = (query) => new StandInMediaQueryList(String(query));
+  }
+
   for (const name of GLOBALS) {
     if (window[name] !== undefined) globalThis[name] = window[name];
   }
@@ -174,9 +194,7 @@ test('matchMedia without a length bound is handed back untouched', () => {
 
 test('matchMedia keeps the caller query while the shim owns the matching', () => {
   const window = mount();
-  console.log('[diag] before install:', typeof window.matchMedia, 'own:', Object.prototype.hasOwnProperty.call(window, 'matchMedia'));
   const shim = installScaleShim(100);
-  console.log('[diag] after install:', typeof window.matchMedia);
   shim.set(125);
 
   const withBound = window.matchMedia('(min-width: 900px)');
