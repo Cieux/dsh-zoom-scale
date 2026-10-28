@@ -587,16 +587,18 @@
   }
 
   /**
-   * The display scale the window is rendered at, e.g. "200%". `devicePixelRatio` comes through
-   * the shim, which multiplies it by the zoom so canvases stay sharp — divide that back out, or a
-   * 1× display at 125% claims to be a 125% display.
+   * The display scale the window is rendered at, e.g. "200%". The head shim multiplies
+   * `devicePixelRatio` by the zoom so canvases stay sharp; divide that back out, or a 1x display
+   * at 125% claims to be a 125% display. The fallback shim leaves the ratio alone, so it must not
+   * be divided there.
    * @returns {string} the detected display scale.
    */
   function detectDisplayScale() {
     var ratio = typeof window !== 'undefined' && typeof window.devicePixelRatio === 'number'
       ? window.devicePixelRatio
       : 1;
-    return Math.round((ratio / (currentScale / DEFAULT_SCALE)) * 100) + '%';
+    var factor = scaleService() === null ? 1 : currentFactor;
+    return Math.round((ratio / factor) * 100) + '%';
   }
 
   //#endregion
@@ -653,6 +655,9 @@
     var bumpLocale = localeTick[1];
 
     React.useEffect(function () {
+      // A scale change between the render and this subscription would otherwise be lost, leaving
+      // the control showing a value the document no longer has.
+      setLocalScale(getScale());
       var unsubscribeScale = subscribeScale(function () {
         setLocalScale(getScale());
       });
