@@ -18,6 +18,14 @@ jobs:
         with:
           node-version: '24'
 
+      # --ignore-scripts keeps dependency post-install scripts from running; the only
+      # devDependency is jsdom, which needs none.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --ignore-scripts
+
+      - name: Unit tests
+        run: npm test
+
       - name: Syntax check
         run: npm run check
 
