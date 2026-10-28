@@ -77,8 +77,18 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - 不含长度或分辨率边界的 `matchMedia` 查询在任何分配之前直接返回原生列表。
 - 一批 DOM 变更合并为每个 microtask 一次样式表扫描；叶子节点跳过 `[style]` 子树查询。
 
+## 0.2.3
+
+- `IntersectionObserver` 的条目改为在原型 getter 上换算：`boundingClientRect`、`intersectionRect`、`rootBounds` 与 `getBoundingClientRect` 同处 CSS 像素空间（之前三者混着 1× 与 1.25× 两种尺度）。
+- shadow root 通过 `attachShadow` 钩子被扫描与监听；`@import` 的样式表改走 `rule.styleSheet` 递归。两条路径进来的规则都会被换算。
+- 分辨率媒体查询不再缩放 —— 查询引擎比较的是物理显示，缩放不改变它；缩放边界只会让它与放大后的 `devicePixelRatio` 越离越远。
+- 设置行只在 head shim 存在时才除 `devicePixelRatio`，降级路径不再把 1× 屏的 125 % 报成 80 %；`useZoomScale` 在订阅时补一次同步，堵住 render 与 effect 之间丢换档的窗口。
+- `scaleViewportUnits` 对自身输出幂等，二次处理已换算的声明不会再套一层 `calc()`。
+- 三套测试（字符串规则、jsdom、Chromium 几何）与基准入仓；CI 拆成单元 job 与浏览器 job。
+
 ## 已知缺口
 
-- 仓库内没有任何测试套件。CI 只做三个入口文件的 `node --check` 与 `npm pack --dry-run`。
-- `package.json` 仍声明 `npm test` / `npm run test:browser`，但这两套测试在这里都不存在。
+- 桌面窗口记忆（`dshzs:window`）只有读取路径，没有写入路径 —— 该功能从未生效。
+- 100 % 时安装仍会全量扫描样式表（首屏前，约 13 ms 量级），尚未延迟到首次换档。
+- 降级路径（`client.js` 内那份 shim）与 `lib/shim.cjs` 是两套实现，只在共同覆盖的 rect / 窗口尺寸 / 指针三项上行为一致。
 - 0.1.3 提到的「对已被处理的按键让路」（`event.defaultPrevented`）在当前 `handleZoomKey` 里不存在：它只做 `preventDefault()` + `stopPropagation()`，不判断前面是否已处理。
