@@ -9,11 +9,7 @@ const { JSDOM } = jsdom;
 
 // The shim warns about APIs jsdom does not implement (VisualViewport, SVGGraphicsElement);
 // those warnings are expected here and would bury the assertions in CI output.
-const nativeWarn = console.warn;
 console.warn = () => {};
-test.after(() => {
-  console.warn = nativeWarn;
-});
 
 /**
  * The shim reads `document`, `window` and the DOM constructors as free variables, because the host
