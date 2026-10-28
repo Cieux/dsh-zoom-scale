@@ -7,6 +7,14 @@ const require = createRequire(import.meta.url);
 const { installScaleShim, scaleViewportUnits } = require('../lib/shim.cjs');
 const { JSDOM } = jsdom;
 
+// The shim warns about APIs jsdom does not implement (VisualViewport, SVGGraphicsElement);
+// those warnings are expected here and would bury the assertions in CI output.
+const nativeWarn = console.warn;
+console.warn = () => {};
+test.after(() => {
+  console.warn = nativeWarn;
+});
+
 /**
  * The shim reads `document`, `window` and the DOM constructors as free variables, because the host
  * injects its function source into a page. The tests therefore run it against globals filled from
