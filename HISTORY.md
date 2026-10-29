@@ -104,7 +104,8 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - 头部百分比按钮的 `aria-label` 改为「当前缩放 N%，按下重置为 100%」。
 - 插件卸载时 `restoreZoom` 调用 `shim.dispose()`，不再只 `set(100)` 把 30+ 个 patch 留在页面里。
 - `html[data-dshzs]` 改由 shim 的 `set()` 发布；client 只在降级路径写。
-- 回归测试：`the shim publishes the current scale on the root element`（jsdom 12/12）。
+- 回归测试：`the shim publishes the current scale on the root element`（jsdom 13/13）。
+- 性能：缩放后的原生 `MediaQueryList` 按查询串复用（上限 64，超限清空）；`matchMedia` 列表在 GC 后自动清理（`set()` 仍保留防御性 sweep）；`currentCSSZoom` 对未挂载元素先用 `isConnected` 短路。
 
 ## 已知缺口
 

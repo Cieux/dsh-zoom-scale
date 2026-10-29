@@ -268,6 +268,28 @@ test('a stray non-finite set leaves the shim at 100 % instead of NaN', () => {
   shim.dispose();
 });
 
+test('the native matchMedia is reused for the same scaled query', () => {
+  const window = mount();
+  let calls = 0;
+  const native = window.matchMedia;
+  window.matchMedia = (query) => {
+    calls += 1;
+    return native(query);
+  };
+  const shim = installScaleShim(100);
+
+  // First use: one native call for the serialized text, one for the scaled query.
+  window.matchMedia('(min-width: 600px)');
+  const afterFirst = calls;
+  assert.equal(afterFirst, 2);
+
+  // Same query again: both caches answer, so the native function is not called at all.
+  window.matchMedia('(min-width: 600px)');
+  assert.equal(calls, afterFirst);
+
+  shim.dispose();
+});
+
 test('the shim publishes the current scale on the root element', () => {
   const window = mount();
   const root = window.document.documentElement;
