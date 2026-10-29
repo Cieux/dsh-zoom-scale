@@ -1,13 +1,9 @@
 import { createRequire } from 'node:module'
 import { installScaleShim, scaleViewportUnits } from './lib/shim.cjs'
+import { escapeScriptText } from './lib/util.cjs'
+import { OPT_OUT_KEY, WINDOW_KEY } from './lib/zoom-constants.cjs'
 
 export const name = 'dsh-zoom-scale'
-
-/** Where the desktop shell finds the window bounds client.js saved on unload. */
-const WINDOW_KEY = 'dshzs:window'
-
-/** DevTools escape hatch: set this to `'1'` in localStorage and reload to run without the shim. */
-const OPT_OUT_KEY = 'dshzs:no-geometry-shim'
 
 // `schemastery` is a peer dependency the host bundles inside its own runtime, not something a
 // profile is guaranteed to have: a clean profile holds only this package, and a top-level import
@@ -69,17 +65,9 @@ function shimOptedOut(key) {
   }
 }
 
-/**
- * Inline text that is safe inside a `<script>` element. The index renderer splices rows as they
- * are, so one literal `</script` anywhere in the shim source would close the element early and
- * the page would lose the whole script — silently, with a syntax error in the console and no
- * zoom. The 27 KB of shim source is the risky part: one string in it is enough.
- * @param {string} text - the script source.
- * @returns {string} the source with every `</script` neutralised.
- */
-export function escapeScriptText(text) {
-  return text.replace(/<\/(script)(?=[\s/>])/gi, '<\\/$1')
-}
+// Moved to `lib/util.cjs` so it can be tested without loading the host module; re-exported because
+// it used to be part of this module's surface.
+export { escapeScriptText }
 
 export function apply(ctx, config) {
   // The shim owns the zoom from the first paint; the client half changes the
