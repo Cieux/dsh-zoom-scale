@@ -1,4 +1,4 @@
-import z from '@deepseek-ai/schemastery'
+import { createRequire } from 'node:module'
 import { installScaleShim, scaleViewportUnits } from './lib/shim.cjs'
 
 export const name = 'dsh-zoom-scale'
@@ -9,11 +9,28 @@ const WINDOW_KEY = 'dshzs:window'
 /** DevTools escape hatch: set this to `'1'` in localStorage and reload to run without the shim. */
 const OPT_OUT_KEY = 'dshzs:no-geometry-shim'
 
-export const Config = z.object({
-  // Must match MIN_SCALE / MAX_SCALE / STEP in client.js: the head script installs this value
-  // before the client runs, and the client drops anything outside its own range on load.
-  scale: z.number().step(5).min(75).max(200).default(100).volatile(),
-})
+// `schemastery` is a peer dependency the host bundles inside its own runtime, not something a
+// profile is guaranteed to have: a clean profile holds only this package, and a top-level import
+// would make the whole plugin fail to load there. Resolving it through `createRequire` keeps the
+// schema when the host exposes it and degrades to "no configurable scale" when it does not; the
+// head script already falls back to 100 % for an unresolved seed.
+function requireSchemastery() {
+  try {
+    return createRequire(import.meta.url)('@deepseek-ai/schemastery')
+  } catch {
+    return null
+  }
+}
+
+const z = requireSchemastery()
+
+export const Config = z === null
+  ? {}
+  : z.object({
+    // Must match MIN_SCALE / MAX_SCALE / STEP in client.js: the head script installs this value
+    // before the client runs, and the client drops anything outside its own range on load.
+    scale: z.number().step(5).min(75).max(200).default(100).volatile(),
+  })
 
 /**
  * Reserved: give the Desktop window the bounds stored at `key` (the shell always opens it at
@@ -68,10 +85,9 @@ export function apply(ctx, config) {
   // The shim owns the zoom from the first paint; the client half changes the
   // scale through it later (Ctrl+wheel, the header control, the settings row).
   ctx.on('webserver/index-inject', (table) => {
-    // `scale` is volatile, so its type is `number | undefined`: an unset field would otherwise be
-    // spliced in as the literal `undefined`. The shim guards this too; a numeric seed keeps the
-    // emitted source readable in DevTools.
-    const configured = Number(config.scale.get())
+    // `scale` is volatile, so its type is `number | undefined`; without `schemastery` there is no
+    // `scale` seat at all, and either way an unset field must not reach the page as `undefined`.
+    const configured = Number(config?.scale?.get?.() ?? 100)
     const seed = Number.isFinite(configured) && configured > 0 ? configured : 100
     table.push({
       kind: 'script',

@@ -95,6 +95,12 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - `getClientRects()` 返回 `DOMRectList` 形状的普通对象：`Array.isArray()` 恒定，不再对数组 `setPrototypeOf`。
 - 几何套件新增「100 % 挂载后再换档」用例，守住 prime 路径与直接以该档安装的结果一致。
 
+## 0.2.6
+
+- `schemastery` 改为可选解析（`createRequire` + `try/catch`），不再是顶层 import：只装本插件的干净 profile 里没有它（它是宿主内部的 peer 依赖），原来的 import 会让整个插件加载失败。缺省时 `Config` 为 `{}`，`apply` 读取降到 `config?.scale?.get?.() ?? 100`。
+- `engines.dsh` 放宽为 `>=0.1.7-rc.1`：查证过 0.1.7-rc.1 的包已提供 `webserver/index-inject`，并用隔离环境（独立 `DSH_HOME`、独立 0.1.7 CLI、端口 5999）验证了 head 注入、client 条目与 bundle 可达；0.1.0–0.1.6 未验证。
+- 实机验证：在**没有 schemastery** 的干净 profile 里，修复后 head 脚本与 client 条目都正常注入。
+
 ## 0.2.5
 
 - 兜底 shim 写过的内联 `zoom` 在 head shim 接管时归还：此前它压过 shim 的样式表，换档只改 `--dshzs-scale`、绘制的 zoom 不变。
