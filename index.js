@@ -68,10 +68,15 @@ export function apply(ctx, config) {
   // The shim owns the zoom from the first paint; the client half changes the
   // scale through it later (Ctrl+wheel, the header control, the settings row).
   ctx.on('webserver/index-inject', (table) => {
+    // `scale` is volatile, so its type is `number | undefined`: an unset field would otherwise be
+    // spliced in as the literal `undefined`. The shim guards this too; a numeric seed keeps the
+    // emitted source readable in DevTools.
+    const configured = Number(config.scale.get())
+    const seed = Number.isFinite(configured) && configured > 0 ? configured : 100
     table.push({
       kind: 'script',
       placement: 'head',
-      text: escapeScriptText(`(() => { ${scaleViewportUnits}; ${shimOptedOut}; const optedOut = shimOptedOut('${OPT_OUT_KEY}'); if (!optedOut) (${installScaleShim})(${config.scale.get()}); (${restoreWindow})('${WINDOW_KEY}') })()`),
+      text: escapeScriptText(`(() => { ${scaleViewportUnits}; ${shimOptedOut}; const optedOut = shimOptedOut('${OPT_OUT_KEY}'); if (!optedOut) (${installScaleShim})(${seed}); (${restoreWindow})('${WINDOW_KEY}') })()`),
     })
   })
 }

@@ -532,6 +532,17 @@
       // The head shim can appear after the fallback was installed (a slow desktop boot injection,
       // a reload). Two shims would divide every rect twice, so the fallback yields right here.
       if (fallbackRestore !== null) uninstallFallbackShim();
+      // This module may have written `zoom` inline while the shim was absent. An inline value on
+      // <html> outranks the shim's style element, so every later scale change would move
+      // --dshzs-scale and re-derive the media-query bounds while the painted zoom stayed at the old
+      // value: the shim would convert for a scale the renderer is not using. Hand it back.
+      // A page that set its own inline zoom gets that value back, and it still outranks the shim —
+      // that is the documented conflict, not something this hand-over can resolve.
+      if (replacedZoom !== null) {
+        if (replacedZoom) root.style.setProperty('zoom', replacedZoom);
+        else root.style.removeProperty('zoom');
+        replacedZoom = null;
+      }
       shim.set(scale);
       if (scale === DEFAULT_SCALE) root.removeAttribute('data-dshzs');
       else root.setAttribute('data-dshzs', String(scale));

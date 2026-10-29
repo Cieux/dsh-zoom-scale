@@ -240,3 +240,30 @@ test('a scale change reports a match flip to onchange and listeners, in order', 
 
   shim.dispose();
 });
+
+test('a seed the host could not resolve falls back to 100 %', () => {
+  const window = mount();
+  // `Config.scale` is volatile, so it is typed `number | undefined`; the head script used to
+  // splice that straight into the page, where `zoom: NaN` is an invalid declaration.
+  const shim = installScaleShim(undefined);
+  assert.equal(shim.get(), 100);
+
+  const style = window.document.head.querySelector('style');
+  assert.equal(style.textContent, '');
+
+  shim.dispose();
+});
+
+test('a stray non-finite set leaves the shim at 100 % instead of NaN', () => {
+  const window = mount();
+  const shim = installScaleShim(125);
+
+  shim.set(Number.NaN);
+  assert.equal(shim.get(), 100);
+  assert.doesNotMatch(window.document.head.querySelector('style').textContent, /NaN/);
+
+  shim.set(0);
+  assert.equal(shim.get(), 100);
+
+  shim.dispose();
+});
