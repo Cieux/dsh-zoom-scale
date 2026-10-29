@@ -95,6 +95,12 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - `getClientRects()` 返回 `DOMRectList` 形状的普通对象：`Array.isArray()` 恒定，不再对数组 `setPrototypeOf`。
 - 几何套件新增「100 % 挂载后再换档」用例，守住 prime 路径与直接以该档安装的结果一致。
 
+## 0.2.5
+
+- 兜底 shim 写过的内联 `zoom` 在 head shim 接管时归还：此前它压过 shim 的样式表，换档只改 `--dshzs-scale`、绘制的 zoom 不变。
+- 种子与 `set()` 对非有限/非正值回落到 100 %：`Config.scale` 的类型是 `number | undefined`，此前会把它拼进页面产生 `zoom: NaN`。
+- 两条回归测试：`installScaleShim(undefined)` 与 `set(NaN)` / `set(0)`。
+
 ## 已知缺口
 
 - 桌面窗口记忆是**预留接口**：只读 `dshzs:window`，本插件从不写入，所以未实装。需要时改装 `dsh-window-bounds`（全平台）或 `dsh-window-state`（仅 Windows），详见 README。

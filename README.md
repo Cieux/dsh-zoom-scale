@@ -58,7 +58,7 @@ Install only one. They write different keys but drive the same window, so the la
 dsh plugin add /path/to/dsh-zoom-scale
 
 # or from the packaged artifact
-dsh plugin add ./dsh-zoom-scale-0.2.4.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
 ```
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
@@ -76,13 +76,10 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Changelog
 
 <details open>
-<summary>0.2.4 (latest)</summary>
+<summary>0.2.5 (latest)</summary>
 
-- **Performance**: the `matchMedia` stand-in is one shared prototype instead of seven descriptors per list, serialized query text is cached per source, and `onchange` runs in listener position.
-- **Performance**: at 100 % the full stylesheet pass is deferred until the first real scale change (or an idle callback), so most sessions no longer pay for it before the first paint.
-- **Robustness**: `patch()` keeps whichever half the caller supplied instead of merging an accessor with a value, which used to throw `TypeError`.
-- **Memory**: media-query lists are held weakly, so CSS-in-JS churn no longer keeps dropped sheets alive.
-- **Compatibility**: `getClientRects()` returns a `DOMRectList`-shaped object, so `Array.isArray()` no longer flips with the scale.
+- **Fix**: when the fallback had written `zoom` inline and the head shim took over later, that inline value stayed and outranked the shim's stylesheet — every later scale change moved `--dshzs-scale` while the painted zoom stayed at the old value. The hand-over now gives the property back.
+- **Fix**: a seed the host could not resolve (`Config.scale` is volatile, typed `number | undefined`) or a stray non-finite `set()` call no longer reaches the arithmetic as `zoom: NaN`; both fall back to 100 %.
 
 </details>
 
@@ -152,7 +149,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 dsh plugin add /path/to/dsh-zoom-scale
 
 # 或安装打包产物
-dsh plugin add ./dsh-zoom-scale-0.2.4.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
@@ -170,13 +167,10 @@ dsh plugin add ./dsh-zoom-scale-0.2.4.tgz
 ## 变更记录
 
 <details open>
-<summary>0.2.4（最新）</summary>
+<summary>0.2.5（最新）</summary>
 
-- **性能**：`matchMedia` 替身改为共享原型（不再是每条列表定义 7 个描述符），序列化查询文本按 source 缓存，`onchange` 在 listener 位置运行。
-- **性能**：100 % 时不再全量扫描样式表 —— 推迟到首次真正换档（或空闲回调预热），多数会话因此省掉首帧前的那一遍。
-- **健壮性**：`patch()` 不再把访问器与 `value` 混进同一个描述符（那会抛 `TypeError`），而是保留调用方给的那一半。
-- **内存**：媒体查询列表改弱引用，CSS-in-JS 反复增删样式表不再累积。
-- **兼容性**：`getClientRects()` 返回 `DOMRectList` 形状的对象，`Array.isArray()` 不再随缩放变化。
+- **修复**：兜底 shim 写过内联 `zoom`、head shim 稍后接管时，那个内联值会留下并压过 shim 的样式表 —— 之后每次换档只改 `--dshzs-scale`，绘制的 zoom 停在原值。交接时现在会把该属性归还。
+- **修复**：宿主解析不到的种子（`Config.scale` 是 volatile，类型为 `number | undefined`）或页面代码传入的非有限值，不再以 `zoom: NaN` 进入运算，两者都回落到 100 %。
 
 </details>
 
