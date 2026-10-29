@@ -58,7 +58,7 @@ Install only one. They write different keys but drive the same window, so the la
 dsh plugin add /path/to/dsh-zoom-scale
 
 # or from the packaged artifact
-dsh plugin add ./dsh-zoom-scale-0.2.6.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.7.tgz
 ```
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
@@ -77,10 +77,12 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Changelog
 
 <details open>
-<summary>0.2.6 (latest)</summary>
+<summary>0.2.7 (latest)</summary>
 
-- **Fix**: `schemastery` is resolved optionally instead of through a top-level import. A profile that carries only this plugin has no `schemastery` (it is a host-internal peer dependency), so the previous import made the whole plugin fail to load there; without it the configurable scale is absent and the seed stays at 100 %.
-- **Manifest**: `engines.dsh` is now `>=0.1.7-rc.1` — the first release whose published packages provide `webserver/index-inject`; 0.1.0–0.1.6 were not tested.
+- **Refactor**: `escapeScriptText` moved to `lib/util.cjs` so it can be tested on its own, and it now neutralises a `</script` that sits at the end of the injected source too.
+- **Refactor**: persistence keys and the scale range live in `lib/zoom-constants.cjs`; `client.js` is an IIFE and keeps its own literals, and a test fails when the two drift apart.
+- **Naming**: `SCALE_KEY` / `SCALE_COOKIE` / `LOCALE_NAMESPACE` in `client.js`, `SCALE_PROPERTY` / `MEDIA_QUERY_STATE` in the shim.
+- **Tests**: `util` (3), dictionary key parity (1), constants drift (2).
 
 </details>
 
@@ -150,7 +152,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 dsh plugin add /path/to/dsh-zoom-scale
 
 # 或安装打包产物
-dsh plugin add ./dsh-zoom-scale-0.2.6.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.7.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
@@ -169,10 +171,12 @@ dsh plugin add ./dsh-zoom-scale-0.2.6.tgz
 ## 变更记录
 
 <details open>
-<summary>0.2.6（最新）</summary>
+<summary>0.2.7（最新）</summary>
 
-- **修复**：`schemastery` 改为可选解析，不再是顶层 import。只装本插件的 profile 里没有它（它是宿主内部的 peer 依赖），原来的 import 会让整个插件加载失败；缺省时没有可配置的缩放项，种子保持 100 %。
-- **清单**：`engines.dsh` 放宽为 `>=0.1.7-rc.1` —— 查证过第一个提供 `webserver/index-inject` 的发布；0.1.0–0.1.6 未验证。
+- **重构**：`escapeScriptText` 移到 `lib/util.cjs` 以便单独测试；顺带补上「`</script` 位于注入源码末尾」这一漏转义。
+- **重构**：持久化键与缩放范围收进 `lib/zoom-constants.cjs`；`client.js` 是 IIFE、保留自己的字面量，由测试保证两边不漂移。
+- **命名**：`client.js` 的 `SCALE_KEY` / `SCALE_COOKIE` / `LOCALE_NAMESPACE`，shim 的 `SCALE_PROPERTY` / `MEDIA_QUERY_STATE`。
+- **测试**：`util`（3）、字典 key 一致（1）、常量漂移（2）。
 
 </details>
 
