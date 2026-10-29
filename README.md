@@ -84,19 +84,6 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 
 </details>
 
-<details>
-<summary>0.2.5</summary>
-
-- **Fix**: when the fallback had written `zoom` inline and the head shim took over later, that inline value stayed and outranked the shim's stylesheet — every later scale change moved `--dshzs-scale` while the painted zoom stayed at the old value. The hand-over now gives the property back.
-- **Fix**: a seed the host could not resolve (`Config.scale` is volatile, typed `number | undefined`) or a stray non-finite `set()` call no longer reaches the arithmetic as `zoom: NaN`; both fall back to 100 %.
-- **Manifest**: `engines.dsh` states the minimum DSH (`>=0.2.1-rc.3`), because the head script depends on `webserver/index-inject`, and the bundled patch id is now `dsh-zoom-scale` instead of `zoom`.
-- **Accessibility**: the header percentage button announces the current value and the reset action (`Current scale 125%; activate to reset to 100%`) instead of only "Reset to 100%".
-- **Cleanup**: unloading the plugin disposes the head shim, reverting every patched prototype instead of leaving them behind.
-- **Contract**: `html[data-dshzs]` is published by the shim's `set()` on every change, so it exists as soon as the head script runs instead of waiting for the client module.
-- **Performance**: the native `MediaQueryList` for a scaled query is reused through a bounded cache, `matchMedia` lists are swept on GC, and `currentCSSZoom` answers a detached element without a layout query.
-
-</details>
-
 ## License
 
 MIT
@@ -186,19 +173,6 @@ dsh plugin add ./dsh-zoom-scale-0.2.6.tgz
 
 - **修复**：`schemastery` 改为可选解析，不再是顶层 import。只装本插件的 profile 里没有它（它是宿主内部的 peer 依赖），原来的 import 会让整个插件加载失败；缺省时没有可配置的缩放项，种子保持 100 %。
 - **清单**：`engines.dsh` 放宽为 `>=0.1.7-rc.1` —— 查证过第一个提供 `webserver/index-inject` 的发布；0.1.0–0.1.6 未验证。
-
-</details>
-
-<details>
-<summary>0.2.5</summary>
-
-- **修复**：兜底 shim 写过内联 `zoom`、head shim 稍后接管时，那个内联值会留下并压过 shim 的样式表 —— 之后每次换档只改 `--dshzs-scale`，绘制的 zoom 停在原值。交接时现在会把该属性归还。
-- **修复**：宿主解析不到的种子（`Config.scale` 是 volatile，类型为 `number | undefined`）或页面代码传入的非有限值，不再以 `zoom: NaN` 进入运算，两者都回落到 100 %。
-- **清单**：`engines.dsh` 声明最低 DSH 版本（`>=0.2.1-rc.3`）——head 脚本依赖 `webserver/index-inject`；patch 里的 id 从 `zoom` 改为 `dsh-zoom-scale`。
-- **无障碍**：头部百分比按钮会播报当前值与重置动作（「当前缩放 125%，按下重置为 100%」），不再只读「重置为 100%」。
-- **清理**：卸载插件时销毁 head shim，把每个被 patch 的原型都还原，不再留在页面里。
-- **契约**：`html[data-dshzs]` 由 shim 的 `set()` 在每次变更时发布，head 脚本一执行就存在，不再等客户端模块。
-- **性能**：缩放后的原生 `MediaQueryList` 按查询串复用（有界缓存）；`matchMedia` 列表在 GC 后自动清理；`currentCSSZoom` 对未挂载元素不再触发布局查询。
 
 </details>
 
