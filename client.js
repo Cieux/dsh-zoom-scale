@@ -19,7 +19,7 @@
   /**
    * Where this plugin keeps its state.
    *
-   *   cookie  dshzs                     the chosen scale (see COOKIE_NAME for why a cookie)
+   *   cookie  dshzs                     the chosen scale (see SCALE_COOKIE for why a cookie)
    *   ls      dshzs:scale               mirror of the same value
    *   ls      dshzs:window              desktop window bounds
    *   ls      dshzs:no-geometry-shim    diagnostics opt-out
@@ -28,7 +28,7 @@
    * The page contract (`--dshzs-scale`, `__dshzs`) is not storage: another scale implementation
    * exchanges it with this one. See scaleService().
    */
-  var STORAGE_KEY = 'dshzs:scale';
+  var SCALE_KEY = 'dshzs:scale';
   var OPT_OUT_KEY = 'dshzs:no-geometry-shim';
 
   /**
@@ -37,12 +37,12 @@
    * port is part of the origin, but a cookie's scope is the host only. The
    * cookie is therefore what keeps the chosen scale across app restarts.
    */
-  var COOKIE_NAME = 'dshzs';
+  var SCALE_COOKIE = 'dshzs';
 
   var COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
   /** Locale namespace owned by this plugin (registered in apply). */
-  var LOCALE_NS = 'dshzs';
+  var LOCALE_NAMESPACE = 'dshzs';
 
   /** Accepted scale range, as whole percent. Mirrors `Config.scale` in index.js; keep both in step. */
   var MIN_SCALE = 75;
@@ -183,7 +183,7 @@
   function writeCookieScale(scale) {
     try {
       var secure = window.location.protocol === 'https:' ? '; Secure' : '';
-      document.cookie = COOKIE_NAME + '=' + scale + '; Path=/; Max-Age=' + COOKIE_MAX_AGE + '; SameSite=Lax' + secure;
+      document.cookie = SCALE_COOKIE + '=' + scale + '; Path=/; Max-Age=' + COOKIE_MAX_AGE + '; SameSite=Lax' + secure;
     } catch (error) {
       // Cookies can be disabled; localStorage below still carries the value.
     }
@@ -191,7 +191,7 @@
 
   function writeStoredScale(scale) {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ scale: scale }));
+      window.localStorage.setItem(SCALE_KEY, JSON.stringify({ scale: scale }));
     } catch (error) {
       // A disabled/unavailable storage must not break the row; the scale still
       // applies for this page life and the cookie mirror may have succeeded.
@@ -206,8 +206,8 @@
    * both stores.
    */
   function readPreference() {
-    var scale = readCookieScale(COOKIE_NAME);
-    if (scale === null) scale = readStoredScale(STORAGE_KEY);
+    var scale = readCookieScale(SCALE_COOKIE);
+    if (scale === null) scale = readStoredScale(SCALE_KEY);
     // With no stored preference the shim's scale (the profile's configured one,
     // installed as a head script before this module runs) is the one to keep.
     var service = scaleService();
@@ -902,8 +902,8 @@
             // Another tab (same origin) changed the preference: follow it.
             ctx.effect(function () {
               function onStorage(event) {
-                if (!event || event.key !== STORAGE_KEY) return;
-                var next = readStoredScale(STORAGE_KEY);
+                if (!event || event.key !== SCALE_KEY) return;
+                var next = readStoredScale(SCALE_KEY);
                 if (next !== null) adoptExternalScale(next);
               }
               window.addEventListener('storage', onStorage);
@@ -935,10 +935,10 @@
             }, PLUGIN_ID + ': zoom keys');
 
             ctx.effect(function () {
-              return ctx.locale.register(LOCALE_NS, 'en', EN);
+              return ctx.locale.register(LOCALE_NAMESPACE, 'en', EN);
             }, PLUGIN_ID + ': en dictionary');
             ctx.effect(function () {
-              return ctx.locale.register(LOCALE_NS, 'zh', ZH);
+              return ctx.locale.register(LOCALE_NAMESPACE, 'zh', ZH);
             }, PLUGIN_ID + ': zh dictionary');
 
             ctx.slots.inject('settings.general.item', function () {
@@ -946,7 +946,7 @@
                 name: 'settings.general.item',
                 id: 'zoom',
                 order: 13,
-                locale: LOCALE_NS
+                locale: LOCALE_NAMESPACE
               }, ZoomRow);
             });
 
@@ -956,7 +956,7 @@
                 name: 'conversation.session.header.utilities',
                 id: 'zoom',
                 order: 10,
-                locale: LOCALE_NS
+                locale: LOCALE_NAMESPACE
               }, HeaderZoomControl);
             });
           }

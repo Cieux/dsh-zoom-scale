@@ -95,12 +95,6 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - `getClientRects()` 返回 `DOMRectList` 形状的普通对象：`Array.isArray()` 恒定，不再对数组 `setPrototypeOf`。
 - 几何套件新增「100 % 挂载后再换档」用例，守住 prime 路径与直接以该档安装的结果一致。
 
-## 0.2.6
-
-- `schemastery` 改为可选解析（`createRequire` + `try/catch`），不再是顶层 import：只装本插件的干净 profile 里没有它（它是宿主内部的 peer 依赖），原来的 import 会让整个插件加载失败。缺省时 `Config` 为 `{}`，`apply` 读取降到 `config?.scale?.get?.() ?? 100`。
-- `engines.dsh` 放宽为 `>=0.1.7-rc.1`：查证过 0.1.7-rc.1 的包已提供 `webserver/index-inject`，并用隔离环境（独立 `DSH_HOME`、独立 0.1.7 CLI、端口 5999）验证了 head 注入、client 条目与 bundle 可达；0.1.0–0.1.6 未验证。
-- 实机验证：在**没有 schemastery** 的干净 profile 里，修复后 head 脚本与 client 条目都正常注入。
-
 ## 0.2.5
 
 - 兜底 shim 写过的内联 `zoom` 在 head shim 接管时归还：此前它压过 shim 的样式表，换档只改 `--dshzs-scale`、绘制的 zoom 不变。
@@ -112,6 +106,19 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - `html[data-dshzs]` 改由 shim 的 `set()` 发布；client 只在降级路径写。
 - 回归测试：`the shim publishes the current scale on the root element`（jsdom 13/13）。
 - 性能：缩放后的原生 `MediaQueryList` 按查询串复用（上限 64，超限清空）；`matchMedia` 列表在 GC 后自动清理（`set()` 仍保留防御性 sweep）；`currentCSSZoom` 对未挂载元素先用 `isConnected` 短路。
+
+## 0.2.6
+
+- `schemastery` 改为可选解析（`createRequire` + `try/catch`），不再是顶层 import：只装本插件的干净 profile 里没有它（它是宿主内部的 peer 依赖），原来的 import 会让整个插件加载失败。缺省时 `Config` 为 `{}`，`apply` 读取降到 `config?.scale?.get?.() ?? 100`。
+- `engines.dsh` 放宽为 `>=0.1.7-rc.1`：查证过 0.1.7-rc.1 的包已提供 `webserver/index-inject`，并用隔离环境（独立 `DSH_HOME`、独立 0.1.7 CLI、端口 5999）验证了 head 注入、client 条目与 bundle 可达；0.1.0–0.1.6 未验证。
+- 实机验证：在**没有 schemastery** 的干净 profile 里，修复后 head 脚本与 client 条目都正常注入。
+
+## 0.2.7
+
+- `escapeScriptText` 移到 `lib/util.cjs`，可以单独测试；顺带补上「`</script` 位于源码末尾」的漏转义（原 lookahead 只认 `[\s/>]`）。
+- 新增 `lib/zoom-constants.cjs`：持久化键与缩放范围单点定义；`index.js` 直接引用，`client.js`（IIFE）保留字面量，由 `test/constants.test.mjs` 守住不漂移。
+- 命名统一：`client.js` 的 `SCALE_KEY` / `SCALE_COOKIE` / `LOCALE_NAMESPACE`，shim 的 `SCALE_PROPERTY` / `MEDIA_QUERY_STATE`（Symbol 描述改为 `dshzs:mediaQuery`）。
+- 新测试：`util`（3）、字典 key 一致（1）、常量漂移（2）。
 
 ## 已知缺口
 
