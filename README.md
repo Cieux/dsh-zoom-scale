@@ -84,6 +84,7 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 - **Accessibility**: the header percentage button announces the current value and the reset action (`Current scale 125%; activate to reset to 100%`) instead of only "Reset to 100%".
 - **Cleanup**: unloading the plugin disposes the head shim, reverting every patched prototype instead of leaving them behind.
 - **Contract**: `html[data-dshzs]` is published by the shim's `set()` on every change, so it exists as soon as the head script runs instead of waiting for the client module.
+- **Performance**: the native `MediaQueryList` for a scaled query is reused through a bounded cache, `matchMedia` lists are swept on GC, and `currentCSSZoom` answers a detached element without a layout query.
 
 </details>
 
@@ -179,6 +180,7 @@ dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
 - **无障碍**：头部百分比按钮会播报当前值与重置动作（「当前缩放 125%，按下重置为 100%」），不再只读「重置为 100%」。
 - **清理**：卸载插件时销毁 head shim，把每个被 patch 的原型都还原，不再留在页面里。
 - **契约**：`html[data-dshzs]` 由 shim 的 `set()` 在每次变更时发布，head 脚本一执行就存在，不再等客户端模块。
+- **性能**：缩放后的原生 `MediaQueryList` 按查询串复用（有界缓存）；`matchMedia` 列表在 GC 后自动清理；`currentCSSZoom` 对未挂载元素不再触发布局查询。
 
 </details>
 
