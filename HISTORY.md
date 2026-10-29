@@ -100,6 +100,11 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - 兜底 shim 写过的内联 `zoom` 在 head shim 接管时归还：此前它压过 shim 的样式表，换档只改 `--dshzs-scale`、绘制的 zoom 不变。
 - 种子与 `set()` 对非有限/非正值回落到 100 %：`Config.scale` 的类型是 `number | undefined`，此前会把它拼进页面产生 `zoom: NaN`。
 - 两条回归测试：`installScaleShim(undefined)` 与 `set(NaN)` / `set(0)`。
+- `engines.dsh` 声明最低 DSH 版本 `>=0.2.1-rc.3`（head 脚本依赖 `webserver/index-inject`）；patch id 由 `zoom` 改为 `dsh-zoom-scale`。
+- 头部百分比按钮的 `aria-label` 改为「当前缩放 N%，按下重置为 100%」。
+- 插件卸载时 `restoreZoom` 调用 `shim.dispose()`，不再只 `set(100)` 把 30+ 个 patch 留在页面里。
+- `html[data-dshzs]` 改由 shim 的 `set()` 发布；client 只在降级路径写。
+- 回归测试：`the shim publishes the current scale on the root element`（jsdom 12/12）。
 
 ## 已知缺口
 
