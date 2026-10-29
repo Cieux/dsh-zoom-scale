@@ -267,3 +267,23 @@ test('a stray non-finite set leaves the shim at 100 % instead of NaN', () => {
 
   shim.dispose();
 });
+
+test('the shim publishes the current scale on the root element', () => {
+  const window = mount();
+  const root = window.document.documentElement;
+  const shim = installScaleShim(125);
+  // Code that reads `html[data-dshzs]` no longer has to wait for the client module: the head
+  // script reports the value as soon as it applies it.
+  assert.equal(root.getAttribute('data-dshzs'), '125');
+
+  shim.set(150);
+  assert.equal(root.getAttribute('data-dshzs'), '150');
+
+  shim.set(100);
+  assert.equal(root.hasAttribute('data-dshzs'), false);
+
+  shim.set(Number.NaN);
+  assert.equal(root.hasAttribute('data-dshzs'), false);
+
+  shim.dispose();
+});

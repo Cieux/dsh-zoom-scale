@@ -2,8 +2,11 @@
 #
 # The row's `name` must stay equal to the package name: the client module system
 # resolves a package's browser artifact from its Loader entry name.
+#
+# The `id` is also the key a settings form or `configForms` entry would address, so it
+# carries the package name rather than an abbreviation.
 - insert:
-    - id: zoom
+    - id: dsh-zoom-scale
       name: dsh-zoom-scale
 
 

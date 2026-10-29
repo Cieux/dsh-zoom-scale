@@ -65,6 +65,9 @@
     increase: 'Zoom in',
     reset: 'Reset',
     resetTitle: 'Reset to 100%',
+    // The header control shows a percentage but resets when pressed, so its accessible name has to
+    // say both: a screen reader that only hears "Reset to 100%" reports the wrong current value.
+    hudValue: 'Current scale {value}; activate to reset to 100%',
     valueUnit: '%'
   };
 
@@ -75,6 +78,7 @@
     increase: '放大界面',
     reset: '重置',
     resetTitle: '重置为 100%',
+    hudValue: '当前缩放 {value}，按下重置为 100%',
     valueUnit: '%'
   };
 
@@ -544,8 +548,7 @@
         replacedZoom = null;
       }
       shim.set(scale);
-      if (scale === DEFAULT_SCALE) root.removeAttribute('data-dshzs');
-      else root.setAttribute('data-dshzs', String(scale));
+      // The shim publishes `data-dshzs` itself now, so this branch writes nothing to the document.
       return;
     }
     if (replacedZoom === null) replacedZoom = root.style.getPropertyValue('zoom');
@@ -565,8 +568,10 @@
     var root = document.documentElement;
     var shim = scaleService();
     if (shim !== null) {
-      shim.set(DEFAULT_SCALE);
-      root.removeAttribute('data-dshzs');
+      // Unloading hands the page back: dispose reverts every patch the shim installed, drops the
+      // `window.__dshzs` service object, and resets the document to 100 % on its own. Only calling
+      // set(100) would leave one patched prototype per API behind for the rest of the page's life.
+      shim.dispose();
       return;
     }
     if (replacedZoom) root.style.setProperty('zoom', replacedZoom);
@@ -830,7 +835,7 @@
           {
             type: 'button',
             className: 'dshzs-hud__value',
-            'aria-label': translate('resetTitle'),
+            'aria-label': translate('hudValue', { value: String(scale) + translate('valueUnit') }),
             title: translate('resetTitle'),
             onClick: function () { setScale(DEFAULT_SCALE); }
           },

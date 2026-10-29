@@ -70,7 +70,7 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 - **Do not write `--dshzs-scale`.** The shim rewrites it on every change; an inline value on `<html>` wins over the shim's stylesheet and breaks every converted length. Read the variable, never write it.
 - **Viewport units are rewritten** in stylesheets and in rules added through `insertRule`, `replaceSync` and `adoptedStyleSheets`. Inline `style` attributes are converted too, but only after they are observed, so put first-paint-critical measurements in stylesheet rules.
 - **Colours: use the `--dsw-*` tokens.** Hard-coded colours do not follow the dark theme.
-- **To read the current scale**, use `window.__dshzs?.get()` or `html[data-dshzs]` (set by the client half, absent at 100 %). Do not read `documentElement.style.zoom`: in shim mode the zoom lives in a `<style>` element and only the fallback path writes it inline. At 100 % that style is empty and `data-dshzs` is absent — that does not mean the plugin is missing.
+- **To read the current scale**, use `window.__dshzs?.get()` or `html[data-dshzs]` (published by the head shim itself, absent at 100 %). Do not read `documentElement.style.zoom`: in shim mode the zoom lives in a `<style>` element and only the fallback path writes it inline. At 100 % that style is empty and `data-dshzs` is absent — that does not mean the plugin is missing.
 - **Do not install a second shim.** `window.__dshzs` has one owner; wrapping the same properties again divides every rect twice. Drive the existing object with `set()`.
 
 ## Changelog
@@ -80,6 +80,10 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 
 - **Fix**: when the fallback had written `zoom` inline and the head shim took over later, that inline value stayed and outranked the shim's stylesheet — every later scale change moved `--dshzs-scale` while the painted zoom stayed at the old value. The hand-over now gives the property back.
 - **Fix**: a seed the host could not resolve (`Config.scale` is volatile, typed `number | undefined`) or a stray non-finite `set()` call no longer reaches the arithmetic as `zoom: NaN`; both fall back to 100 %.
+- **Manifest**: `engines.dsh` states the minimum DSH (`>=0.2.1-rc.3`), because the head script depends on `webserver/index-inject`, and the bundled patch id is now `dsh-zoom-scale` instead of `zoom`.
+- **Accessibility**: the header percentage button announces the current value and the reset action (`Current scale 125%; activate to reset to 100%`) instead of only "Reset to 100%".
+- **Cleanup**: unloading the plugin disposes the head shim, reverting every patched prototype instead of leaving them behind.
+- **Contract**: `html[data-dshzs]` is published by the shim's `set()` on every change, so it exists as soon as the head script runs instead of waiting for the client module.
 
 </details>
 
@@ -161,7 +165,7 @@ dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
 - **不要写 `--dshzs-scale`**：shim 每次换档都会重写它；写在 `<html>` 内联样式上反而会赢过 shim 的样式表，让所有换算长度失效。请读它，不要写它。
 - **视口单位会被改写**：样式表里的 `100vh` 变成 `calc(100vh / var(--dshzs-scale, 1))`，运行时经 `insertRule`、`replaceSync`、`adoptedStyleSheets` 插入的规则同样接管。内联 `style` 也会转换，但要等它被观察到，所以首帧就要准确的尺寸优先写成样式表规则。
 - **颜色用 `--dsw-*` 令牌**：硬编码颜色不会跟随暗色主题。
-- **判断当前缩放**用 `window.__dshzs?.get()`（百分比）或 `html[data-dshzs]`（由客户端那一半写入，100 % 时不存在）。不要读 `documentElement.style.zoom`：shim 模式下 zoom 写在 `<style>` 里，只有降级路径才写内联；100 % 时那条样式表是空的、也没有 `data-dshzs`，但这不代表插件没装。
+- **判断当前缩放**用 `window.__dshzs?.get()`（百分比）或 `html[data-dshzs]`（由 head shim 自己发布，100 % 时不存在）。不要读 `documentElement.style.zoom`：shim 模式下 zoom 写在 `<style>` 里，只有降级路径才写内联；100 % 时那条样式表是空的、也没有 `data-dshzs`，但这不代表插件没装。
 - **不要再装一套 shim**：`window.__dshzs` 只有一个持有者，重复包装同一批属性会让每个 rect 被除两次。要接管请调用它的 `set()`。
 
 ## 变更记录
@@ -171,6 +175,10 @@ dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
 
 - **修复**：兜底 shim 写过内联 `zoom`、head shim 稍后接管时，那个内联值会留下并压过 shim 的样式表 —— 之后每次换档只改 `--dshzs-scale`，绘制的 zoom 停在原值。交接时现在会把该属性归还。
 - **修复**：宿主解析不到的种子（`Config.scale` 是 volatile，类型为 `number | undefined`）或页面代码传入的非有限值，不再以 `zoom: NaN` 进入运算，两者都回落到 100 %。
+- **清单**：`engines.dsh` 声明最低 DSH 版本（`>=0.2.1-rc.3`）——head 脚本依赖 `webserver/index-inject`；patch 里的 id 从 `zoom` 改为 `dsh-zoom-scale`。
+- **无障碍**：头部百分比按钮会播报当前值与重置动作（「当前缩放 125%，按下重置为 100%」），不再只读「重置为 100%」。
+- **清理**：卸载插件时销毁 head shim，把每个被 patch 的原型都还原，不再留在页面里。
+- **契约**：`html[data-dshzs]` 由 shim 的 `set()` 在每次变更时发布，head 脚本一执行就存在，不再等客户端模块。
 
 </details>
 
