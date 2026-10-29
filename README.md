@@ -16,7 +16,7 @@ Interface zoom for **DeepSeek Harness (DSH)**. Scales the whole Web / Desktop UI
 
 | File | Runs in | Owns |
 |---|---|---|
-| `index.js` | host (Node) | the head script: the shim source, the seed scale, desktop window restore |
+| `index.js` | host (Node) | the head script: the shim source, the seed scale, a reserved desktop-window-restore hook (not implemented, see [Desktop window memory](#desktop-window-memory)) |
 | `lib/shim.cjs` | page, before any client module | every geometry conversion; publishes `window.__dshzs` |
 | `client.js` | page, as a Loader module | the controls, the preference, the locale dictionaries, a fallback shim |
 
@@ -29,6 +29,27 @@ Chromium reports rects, window size and pointer coordinates in visual pixels aft
 ### Stylesheet coverage
 
 Converted declarations follow `--dshzs-scale`, so a scale change only re-derives media-query bounds and no stylesheet is rescanned. New CSS is caught by a `MutationObserver`, the `adoptedStyleSheets` setter, `CSSStyleSheet.insertRule` / `replaceSync`, and a capture-phase `load` listener.
+
+## Desktop window memory
+
+**Reserved, not implemented.** The head script reads `localStorage['dshzs:window']` and, under the `dsh-app:` protocol the desktop shell uses, restores the main window with `resizeTo` / `moveTo`. This plugin never writes that key, so the branch does nothing today; it is kept only as the contract a later implementation would fill.
+
+Payload — CSS pixels (DIP), screen coordinates:
+
+```json
+{ "x": 234, "y": 90, "w": 1440, "h": 900 }
+```
+
+Only a position inside the **current display's work area** is restored: `saved.x` / `saved.y` are checked against `screen.availLeft` / `availTop`, so a position on another monitor is dropped while the size still applies. The shell may also impose a minimum size of its own.
+
+If you need the feature now, install one of these instead:
+
+| Plugin | Platform | Notes |
+|---|---|---|
+| `dsh-window-bounds` | all | page-side `resizeTo` / `moveTo`, logical pixels; does not restore the maximized state |
+| `dsh-window-state` | Windows | native `user32.dll`, also remembers the maximized state; the window may flash at the default size first |
+
+Install only one. They write different keys but drive the same window, so the last writer wins. Neither needs a change here: a window resize needs no hook, because `vw` / `vh` are already rewritten to `calc(… / var(--dshzs-scale))`.
 
 ## Install
 
@@ -89,7 +110,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 
 | 文件 | 运行位置 | 负责 |
 |---|---|---|
-| `index.js` | 宿主（Node） | head 脚本：shim 源码、初始缩放值、桌面窗口还原 |
+| `index.js` | 宿主（Node） | head 脚本：shim 源码、初始缩放值、预留的桌面窗口还原接口（未实装，见[桌面窗口记忆](#桌面窗口记忆)） |
 | `lib/shim.cjs` | 页面，早于任何客户端模块 | 全部几何换算；发布 `window.__dshzs` |
 | `client.js` | 页面，作为 Loader 模块 | 控件、偏好读写、语言词条、兜底 shim |
 
@@ -102,6 +123,27 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 ### 样式表覆盖
 
 换算后的声明通过 `--dshzs-scale` 跟随缩放，所以换档时只需重新推导媒体查询边界，不会重扫样式表。新来的 CSS 由 `MutationObserver`、`adoptedStyleSheets` 的 setter、`CSSStyleSheet.insertRule` / `replaceSync` 以及捕获阶段的 `load` 监听收拢。
+
+## 桌面窗口记忆
+
+**预留接口，未实装。** head 脚本会读 `localStorage['dshzs:window']`，在桌面壳使用的 `dsh-app:` 协议下用 `resizeTo` / `moveTo` 还原主窗口。本插件从不写这个键，所以这条分支目前不会生效 —— 它只是留给将来实装时用的契约。
+
+负载格式为 CSS 像素（DIP）、屏幕坐标：
+
+```json
+{ "x": 234, "y": 90, "w": 1440, "h": 900 }
+```
+
+只还原**当前显示器工作区**内的位置：`saved.x` / `saved.y` 相对 `screen.availLeft` / `availTop` 校验，位于其它显示器的位置会被丢弃，尺寸仍然生效。壳也可能有自己的最小尺寸约束。
+
+现在就想要这个功能，请改装下面的插件：
+
+| 插件 | 平台 | 说明 |
+|---|---|---|
+| `dsh-window-bounds` | 全平台 | 页面侧 `resizeTo` / `moveTo`，逻辑像素；不还原最大化 |
+| `dsh-window-state` | 仅 Windows | 原生 `user32.dll`，能记住最大化；窗口会先以默认尺寸闪现一次 |
+
+两者只装一个：键不同，但操作的是同一个窗口，谁后跑谁赢。装哪个都不需要改本插件 —— 窗口尺寸变化不需要钩子，`vw` / `vh` 已被改写成 `calc(… / var(--dshzs-scale))`。
 
 ## 安装
 
