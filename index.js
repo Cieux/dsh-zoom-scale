@@ -16,8 +16,10 @@ export const Config = z.object({
 })
 
 /**
- * Give the Desktop window the bounds the client half saved (Desktop always opens it at 1280x820).
- * Runs as a head script before the window is shown, so its source text must stay self-contained.
+ * Reserved: give the Desktop window the bounds stored at `key` (the shell always opens it at
+ * 1280x820). Nothing in this plugin writes that key, so the branch is a no-op today — it is the
+ * contract a later implementation would fill, and the README documents the payload. Runs as a head
+ * script before the window is shown, so its source text must stay self-contained.
  * @param {string} key - the localStorage key holding the bounds.
  */
 function restoreWindow(key) {

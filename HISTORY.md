@@ -97,6 +97,6 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 
 ## 已知缺口
 
-- 桌面窗口记忆（`dshzs:window`）只有读取路径，没有写入路径 —— 该功能从未生效。
+- 桌面窗口记忆是**预留接口**：只读 `dshzs:window`，本插件从不写入，所以未实装。需要时改装 `dsh-window-bounds`（全平台）或 `dsh-window-state`（仅 Windows），详见 README。
 - 降级路径（`client.js` 内那份 shim）与 `lib/shim.cjs` 是两套实现，只在共同覆盖的 rect / 窗口尺寸 / 指针三项上行为一致。
 - 0.1.3 提到的「对已被处理的按键让路」（`event.defaultPrevented`）在当前 `handleZoomKey` 里不存在：它只做 `preventDefault()` + `stopPropagation()`，不判断前面是否已处理。
