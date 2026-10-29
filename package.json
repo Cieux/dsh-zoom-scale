@@ -1,6 +1,6 @@
 {
   "name": "dsh-zoom-scale",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Interface zoom for DSH: a complete page-zoom shim (rects, viewport units, media queries and pointer math converted), with Ctrl+wheel, a session-header stepper and a settings row.",
   "keywords": [
     "deepseek",
