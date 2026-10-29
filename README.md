@@ -58,13 +58,14 @@ Install only one. They write different keys but drive the same window, so the la
 dsh plugin add /path/to/dsh-zoom-scale
 
 # or from the packaged artifact
-dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.6.tgz
 ```
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
 
 ## Compatibility
 
+- **DSH 0.1.7 or newer.** The head script is delivered through `webserver/index-inject`, and 0.1.7-rc.1 is the first release whose published packages provide it. 0.1.0–0.1.6 were not tested. `schemastery` is loaded optionally, so a profile that carries only this plugin still boots (the configurable scale is then absent and the seed stays at 100 %).
 - **Do not set `zoom` on the root.** The shim owns `html { zoom }`; a second `html` declaration overwrites it (or is overwritten, depending on cascade order) and desynchronises every conversion. `zoom` on a descendant multiplies with the root zoom, so leave `zoom` alone outside the shim.
 - **Do not use `transform: scale()` to zoom.** It multiplies with the root zoom, creates a containing block that re-anchors `position: fixed` overlays (the shim cannot correct that), makes `getBoundingClientRect` disagree with the conversions, and stretches glyphs instead of re-rasterising them.
 - **Do not write `--dshzs-scale`.** The shim rewrites it on every change; an inline value on `<html>` wins over the shim's stylesheet and breaks every converted length. Read the variable, never write it.
@@ -76,7 +77,15 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Changelog
 
 <details open>
-<summary>0.2.5 (latest)</summary>
+<summary>0.2.6 (latest)</summary>
+
+- **Fix**: `schemastery` is resolved optionally instead of through a top-level import. A profile that carries only this plugin has no `schemastery` (it is a host-internal peer dependency), so the previous import made the whole plugin fail to load there; without it the configurable scale is absent and the seed stays at 100 %.
+- **Manifest**: `engines.dsh` is now `>=0.1.7-rc.1` — the first release whose published packages provide `webserver/index-inject`; 0.1.0–0.1.6 were not tested.
+
+</details>
+
+<details>
+<summary>0.2.5</summary>
 
 - **Fix**: when the fallback had written `zoom` inline and the head shim took over later, that inline value stayed and outranked the shim's stylesheet — every later scale change moved `--dshzs-scale` while the painted zoom stayed at the old value. The hand-over now gives the property back.
 - **Fix**: a seed the host could not resolve (`Config.scale` is volatile, typed `number | undefined`) or a stray non-finite `set()` call no longer reaches the arithmetic as `zoom: NaN`; both fall back to 100 %.
@@ -154,13 +163,14 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 dsh plugin add /path/to/dsh-zoom-scale
 
 # 或安装打包产物
-dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.6.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
 
 ## 与其它 CSS / 插件共处
 
+- **需要 DSH 0.1.7 及以上**：head 脚本经 `webserver/index-inject` 注入，0.1.7-rc.1 是查证过第一个提供该事件的发布；0.1.0–0.1.6 未验证。`schemastery` 改为可选加载，所以只装本插件的干净 profile 也能启动（此时没有可配置的缩放项，种子保持 100 %）。
 - **不要给根元素写 `zoom`**：`html { zoom }` 归 shim 所有，再写一条会覆盖它（或被它覆盖，取决于层叠顺序），换算随之错位；而**后代元素**上的 `zoom` 会与根缩放相乘，所以 shim 之外不要碰 `zoom`。
 - **不要用 `transform: scale()` 做缩放**：它会与根缩放相乘，创建新的包含块使 `position: fixed` 浮层改相对它定位（shim 修正不了），让 `getBoundingClientRect` 与换算结果不一致，而且文字是被拉伸而非重新栅格化。
 - **不要写 `--dshzs-scale`**：shim 每次换档都会重写它；写在 `<html>` 内联样式上反而会赢过 shim 的样式表，让所有换算长度失效。请读它，不要写它。
@@ -172,7 +182,15 @@ dsh plugin add ./dsh-zoom-scale-0.2.5.tgz
 ## 变更记录
 
 <details open>
-<summary>0.2.5（最新）</summary>
+<summary>0.2.6（最新）</summary>
+
+- **修复**：`schemastery` 改为可选解析，不再是顶层 import。只装本插件的 profile 里没有它（它是宿主内部的 peer 依赖），原来的 import 会让整个插件加载失败；缺省时没有可配置的缩放项，种子保持 100 %。
+- **清单**：`engines.dsh` 放宽为 `>=0.1.7-rc.1` —— 查证过第一个提供 `webserver/index-inject` 的发布；0.1.0–0.1.6 未验证。
+
+</details>
+
+<details>
+<summary>0.2.5</summary>
 
 - **修复**：兜底 shim 写过内联 `zoom`、head shim 稍后接管时，那个内联值会留下并压过 shim 的样式表 —— 之后每次换档只改 `--dshzs-scale`，绘制的 zoom 停在原值。交接时现在会把该属性归还。
 - **修复**：宿主解析不到的种子（`Config.scale` 是 volatile，类型为 `number | undefined`）或页面代码传入的非有限值，不再以 `zoom: NaN` 进入运算，两者都回落到 100 %。
