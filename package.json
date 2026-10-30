@@ -1,6 +1,6 @@
 {
   "name": "dsh-zoom-scale",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Interface zoom for DSH: a complete page-zoom shim (rects, viewport units, media queries and pointer math converted), with Ctrl+wheel, a session-header stepper and a settings row.",
   "keywords": [
     "deepseek",
@@ -15,9 +15,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "node --check client.js && node --check index.js && node --check lib/shim.cjs",
+    "check": "node --check client.js && node --check index.js && node --check lib/shim.cjs && node --check lib/util.cjs && node --check lib/zoom-constants.cjs && node --check lib/prefs.cjs",
     "test": "node --test",
-    "test:browser": "node --test browser/geometry.mjs",
+    "test:browser": "node --test browser/geometry.mjs browser/fallback.mjs",
     "bench": "node bench/shim.bench.mjs"
   },
   "main": "index.js",
