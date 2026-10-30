@@ -158,7 +158,8 @@
 
   /** Clamp to the supported range and snap to the 5% grid. */
   function normalizeScale(value) {
-    var number = Number(value);
+    // `Number(null)` is 0, which would clamp to MIN_SCALE; a missing value means "use the default".
+    var number = value === null || value === undefined ? NaN : Number(value);
     if (!isFinite(number)) return DEFAULT_SCALE;
     var clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, number));
     return Math.round(clamped / STEP) * STEP;
@@ -167,8 +168,19 @@
   /** Reader for one localStorage key; null when absent or unreadable. */
   function readStoredScale(key) {
     try {
-      var raw = window.localStorage.getItem(key);
-      if (raw === null) return null;
+      return parseStoredScale(window.localStorage.getItem(key));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /**
+   * Parse one stored value (a bare number or `{ scale }`). Mirrors `lib/prefs.cjs`; `test/prefs.mjs`
+   * extracts this function from the source and checks the two agree.
+   */
+  function parseStoredScale(raw) {
+    if (raw === null) return null;
+    try {
       var parsed = JSON.parse(raw);
       return normalizeScale(parsed !== null && typeof parsed === 'object' ? parsed.scale : parsed);
     } catch (error) {
@@ -178,8 +190,13 @@
 
   /** Reader for one cookie; null when absent or unreadable. */
   function readCookieScale(name) {
+    return parseCookieScale(document.cookie, name);
+  }
+
+  /** Read one 1-3 digit cookie value by name. Mirrors `lib/prefs.cjs`. */
+  function parseCookieScale(cookie, name) {
     try {
-      var match = new RegExp('(?:^|;\\s*)' + name + '=(\\d{1,3})(?:;|$)').exec(document.cookie);
+      var match = new RegExp('(?:^|;\\s*)' + name + '=(\\d{1,3})(?:;|$)').exec(cookie);
       if (match === null) return null;
       return normalizeScale(match[1]);
     } catch (error) {
@@ -317,11 +334,10 @@
         : event.deltaY;
     wheelRemainder += deltaY;
     if (Math.abs(wheelRemainder) < WHEEL_STEP_DELTA) return;
-    // One WHEEL_STEP_DELTA share is one step. Spend it and keep the remainder: a trackpad gesture
-    // stays linear instead of restarting from zero and swallowing whatever did not fit into the
-    // last step. The direction follows the accumulator, not this event, so a gesture that reverses
-    // mid-way cannot spend its leftover share against the direction it was moving.
-    var direction = wheelRemainder > 0 ? -1 : 1;
+    // One WHEEL_STEP_DELTA share is one step, and the direction follows **this** event so the wheel
+    // feels immediate. The remainder keeps a trackpad gesture linear: it is spent by the current
+    // step instead of reset to zero, so a slow gesture does not lose the pixels it already moved.
+    var direction = deltaY < 0 ? 1 : -1;
     wheelRemainder -= direction * WHEEL_STEP_DELTA;
     setScale(getScale() + direction * STEP);
   }
