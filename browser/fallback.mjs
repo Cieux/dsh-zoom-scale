@@ -56,15 +56,40 @@ async function pageWithShim(scale) {
 async function pageWithFallback(scale) {
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } })
   await page.setContent(HTML)
-  await page.evaluate(({ client, scale }) => {
+  const result = await page.evaluate(({ client, scale }) => {
     Object.defineProperty(document, 'cookie', {
       configurable: true,
       get() { return `dshzs=${scale}` },
       set() {},
     })
+    // Evaluate the artifact, then drive `apply` so the plugin's effect installs the fallback shim.
+    // The module-level `applyZoom()` only writes `zoom`; nothing patches geometry without `apply`.
+    let definition = null
+    window.__ModuleLoader__ = { load: (def) => { definition = def } }
     // eslint-disable-next-line no-new-func
     new Function(client)()
+    if (definition === null) return { ok: false, reason: 'module not registered' }
+    const React = {
+      createElement: () => null,
+      Fragment: {},
+      useState: (value) => [value, () => {}],
+      useEffect: () => {},
+      useRef: (value) => ({ current: value }),
+      createContext: () => ({ Provider: null, Consumer: null }),
+    }
+    const mod = definition.factory((id) => (id === 'react' ? React : {}))
+    const ctx = {
+      effect(fn) {
+        const dispose = fn()
+        return typeof dispose === 'function' ? dispose : () => {}
+      },
+      locale: { register: () => () => {} },
+      slots: { inject: () => {}, register: () => {} },
+    }
+    mod.apply(ctx)
+    return { ok: true }
   }, { client: CLIENT, scale })
+  assert.ok(result.ok, result.reason)
   return page
 }
 
