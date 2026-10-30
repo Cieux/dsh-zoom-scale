@@ -132,6 +132,14 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - Ctrl+滚轮的一步改为跟随累计增量的方向，不再用本次事件的 `deltaY`：手势中途反向时，残留份额不会再朝反方向消耗。
 - 剩余 P3 项（P3-11 降级一致性测试、P3-14 `createClient` 可测化、P3-15 两份 shim 合一）都依赖「client.js 可测化 + 构建期共享源码」，留给 0.2.9 的独立批次。
 
+## 0.2.9
+
+- Ctrl+滚轮的方向回到「本次事件」，滚动立即跟手；累加器只决定够不够一步。0.2.8 用累计值定方向，反向手势有滞后感。
+- `normalizeScale(null)` 返回默认 100 %（`Number(null)` 是 0，此前会夹到 75 %）。
+- 偏好数学收进 `lib/prefs.cjs`（`normalizeScale` / `parseStoredScale` / `parseCookieScale`）+ 边界测试；`client.js` 保留内联副本，`test/prefs.test.mjs` 用正则从源码提取函数并对比行为。
+- 新 `browser/fallback.mjs`：在 125/150/200 % 下对比 client 降级 shim 与 `lib/shim.cjs` 的 rect、窗口尺寸、指针坐标（Playwright，CI 的 browser job 跑）。
+- `npm run check` 覆盖 `lib/util.cjs` / `lib/zoom-constants.cjs` / `lib/prefs.cjs`；`test:browser` 同时跑 geometry 与 fallback。
+
 ## 已知缺口
 
 - 0.2.6 的降级 `Config` 路径当时没有可加载性验证，直到 0.2.7 复查才发现；0.2.8 的 `test/config.test.mjs` 与 `test/inject.test.mjs` 补上了这两层。
