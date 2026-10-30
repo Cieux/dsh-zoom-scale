@@ -128,6 +128,9 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - `dispose()` 摘掉 stand-in 挂在原生 `MediaQueryList` 上的 `change` relay。
 - 新测试：`test/inject.test.mjs`（端到端求值组装后的 head 脚本，2 条）、`test/config.test.mjs`（Config 形状，2 条）。
 - 升级提示：0.2.5 起 bundle patch 的 id 是 `dsh-zoom-scale`，但 profile 自己的 `cordis.patch.yml` 不会自动迁移；若仍写着 `- id: zoom`，那条覆盖的是一个不存在的条目，插件会静默不加载（实机表现为 `window.__dshzs` 为 `undefined`）。改 id 后重启即可。
+- 设置行与头部控件共用一份样式表：`apply` 里用 `ctx.effect` 注入一次，组件不再各自渲染 `<style>`（两者同时挂载时曾带重复副本，每次重挂载还会重建）。
+- Ctrl+滚轮的一步改为跟随累计增量的方向，不再用本次事件的 `deltaY`：手势中途反向时，残留份额不会再朝反方向消耗。
+- 剩余 P3 项（P3-11 降级一致性测试、P3-14 `createClient` 可测化、P3-15 两份 shim 合一）都依赖「client.js 可测化 + 构建期共享源码」，留给 0.2.9 的独立批次。
 
 ## 已知缺口
 

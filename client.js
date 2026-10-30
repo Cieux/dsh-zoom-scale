@@ -141,6 +141,13 @@
     'outline:2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));outline-offset:2px}'
   ].join('');
 
+  /**
+   * Both surfaces share one stylesheet. It is injected once for the plugin's lifetime (see apply)
+   * instead of being rendered by each component: two mounted components used to carry a duplicate
+   * copy each, and every remount re-created it.
+   */
+  var CLIENT_CSS = ROW_CSS + HUD_CSS;
+
   /** The active locale service, captured on apply for change subscription. */
   var localeFace = null;
 
@@ -310,10 +317,13 @@
         : event.deltaY;
     wheelRemainder += deltaY;
     if (Math.abs(wheelRemainder) < WHEEL_STEP_DELTA) return;
-    // Spend the step and keep the remainder: a trackpad gesture stays linear instead of
-    // restarting from zero and swallowing whatever did not fit into the last step.
-    wheelRemainder -= (wheelRemainder > 0 ? 1 : -1) * WHEEL_STEP_DELTA;
-    setScale(getScale() + (deltaY < 0 ? STEP : -STEP));
+    // One WHEEL_STEP_DELTA share is one step. Spend it and keep the remainder: a trackpad gesture
+    // stays linear instead of restarting from zero and swallowing whatever did not fit into the
+    // last step. The direction follows the accumulator, not this event, so a gesture that reverses
+    // mid-way cannot spend its leftover share against the direction it was moving.
+    var direction = wheelRemainder > 0 ? -1 : 1;
+    wheelRemainder -= direction * WHEEL_STEP_DELTA;
+    setScale(getScale() + direction * STEP);
   }
 
   //#endregion
@@ -727,10 +737,6 @@
     return React.createElement(
       React.Fragment,
       null,
-      React.createElement('style', {
-        key: 'style',
-        dangerouslySetInnerHTML: { __html: ROW_CSS }
-      }),
       React.createElement(
         'div',
         { key: 'row', className: 'dshzs-row' },
@@ -816,10 +822,6 @@
     return React.createElement(
       React.Fragment,
       null,
-      React.createElement('style', {
-        key: 'style',
-        dangerouslySetInnerHTML: { __html: HUD_CSS }
-      }),
       React.createElement(
         'div',
         { key: 'hud', className: 'dshzs-hud' },
@@ -938,6 +940,18 @@
                 window.removeEventListener('keydown', handleZoomKey, true);
               };
             }, PLUGIN_ID + ': zoom keys');
+
+            // One stylesheet for both surfaces, owned by the plugin lifetime. Each component used to
+            // render its own <style>, so both mounted at once duplicated the rules.
+            ctx.effect(function () {
+              var style = document.createElement('style');
+              style.setAttribute('data-dshzs-styles', '');
+              style.textContent = CLIENT_CSS;
+              document.head.appendChild(style);
+              return function () {
+                style.remove();
+              };
+            }, PLUGIN_ID + ': styles');
 
             ctx.effect(function () {
               return ctx.locale.register(LOCALE_NAMESPACE, 'en', EN);

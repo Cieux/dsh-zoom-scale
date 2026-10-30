@@ -82,7 +82,9 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 
 - **Fix**: the no-`schemastery` fallback exported `{}` for `Config`. Cordis treats a truthy `Config` as a schema and calls `Config['~standard'].validate()` before `apply`, so an empty object rejected the fiber — the plugin was installed but never ran. The fallback is `undefined` now, which is what "no schema" means to Cordis.
 - **Robustness**: unloading falls back to `set(100)` when the page contract's owner has no `dispose`; `settle()` skips the animation frame when the embedder has none; `dispose()` detaches the `change` relays the stand-ins put on native lists.
-- **Tests**: `test/inject.test.mjs` evaluates the assembled head script (row shape, no bare `</script`, `__dshzs.get()` reaches the seed, a second install hands over instead of stacking); `test/config.test.mjs` pins the Config shape that made 0.2.6 fail.
+- **Refactor**: the settings row and the header control share one stylesheet, injected once in `apply` for the plugin's lifetime. Each component used to render its own `<style>`, so both mounted at once carried a duplicate copy and every remount re-created it.
+- **Fix**: a Ctrl+wheel step now follows the accumulated delta instead of the current event's direction. A gesture that reverses mid-way can no longer spend its leftover share against the direction it was moving.
+- **Tests**: `test/inject.test.mjs` evaluates the assembled head script (row shape, no bare `</script>`, `__dshzs.get()` reaches the seed, a second install hands over instead of stacking); `test/config.test.mjs` pins the Config shape that made 0.2.6 fail.
 
 </details>
 
@@ -176,6 +178,8 @@ dsh plugin add ./dsh-zoom-scale-0.2.8.tgz
 
 - **修复**：没有 `schemastery` 时的兜底把 `Config` 导成 `{}`。Cordis 会把 truthy 的 `Config` 当作 schema，在 `apply` 之前调用 `Config['~standard'].validate()`，空对象直接让 fiber 被拒 —— 插件装着却从不运行。兜底改为 `undefined`，这才是 Cordis 眼里「没有 schema」。
 - **健壮性**：页面契约的持有者没有 `dispose` 时，卸载回落到 `set(100)`；`settle()` 在宿主没有 rAF 时跳过补帧；`dispose()` 摘掉 stand-in 挂在原生列表上的 `change` relay。
+- **重构**：设置行与头部控件共用一份样式表，在 `apply` 里随插件生命周期注入一次。此前每个组件各渲染一个 `<style>`，两者同时挂载时带着重复副本，每次重挂载还会重建。
+- **修复**：Ctrl+滚轮的一步改为跟随累计增量、而不是本次事件的方向。手势中途反向时，残留份额不会再朝反方向消耗。
 - **测试**：`test/inject.test.mjs` 真的求值组装后的 head 脚本（行形状、无裸 `</script`、`__dshzs.get()` 拿到种子、二次安装交接不叠加）；`test/config.test.mjs` 钉住让 0.2.6 失败的那个 Config 形状。
 
 </details>
