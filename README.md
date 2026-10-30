@@ -99,6 +99,7 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 - **Fix**: `normalizeScale(null)` returns the default (100 %). `Number(null)` is 0, which used to clamp to `MIN_SCALE` (75 %).
 - **Refactor**: the preference math (`normalizeScale`, `parseStoredScale`, `parseCookieScale`) lives in `lib/prefs.cjs` with edge-case tests. `client.js` keeps inlined copies and `test/prefs.test.mjs` extracts them from the source to prove the two agree.
 - **Tests**: `browser/fallback.mjs` compares the client's fallback shim with `lib/shim.cjs` on rects, window metrics and pointer coordinates at 125/150/200 %.
+- **Build**: `client.js` is generated. The fallback geometry shim is compiled in from `lib/shim.cjs` by `scripts/build-client.mjs`, so both halves run one implementation instead of a hand-written subset; CI fails when the committed artifact is stale.
 
 </details>
 
@@ -209,6 +210,7 @@ dsh plugin add ./dsh-zoom-scale-0.2.9.tgz
 - **修复**：`normalizeScale(null)` 返回默认值 100 %。`Number(null)` 是 0，此前会被夹到 `MIN_SCALE`（75 %）。
 - **重构**：偏好数学（`normalizeScale`、`parseStoredScale`、`parseCookieScale`）收进 `lib/prefs.cjs` 并补边界测试；`client.js` 保留内联副本，`test/prefs.test.mjs` 从源码里提取这些函数，证明两份一致。
 - **测试**：`browser/fallback.mjs` 在 125/150/200 % 下对比 client 降级 shim 与 `lib/shim.cjs` 的 rect、窗口尺寸与指针坐标。
+- **构建**：`client.js` 改为构建产物：降级几何 shim 由 `scripts/build-client.mjs` 从 `lib/shim.cjs` 内联进来，两半共用一份实现，不再是手写的子集；提交的产物过期时 CI 会失败。
 
 </details>
 

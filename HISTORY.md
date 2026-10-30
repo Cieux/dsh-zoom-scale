@@ -139,10 +139,10 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - 偏好数学收进 `lib/prefs.cjs`（`normalizeScale` / `parseStoredScale` / `parseCookieScale`）+ 边界测试；`client.js` 保留内联副本，`test/prefs.test.mjs` 用正则从源码提取函数并对比行为。
 - 新 `browser/fallback.mjs`：在 125/150/200 % 下对比 client 降级 shim 与 `lib/shim.cjs` 的 rect、窗口尺寸、指针坐标（Playwright，CI 的 browser job 跑）。
 - `npm run check` 覆盖 `lib/util.cjs` / `lib/zoom-constants.cjs` / `lib/prefs.cjs`；`test:browser` 同时跑 geometry 与 fallback。
+- 两份 shim 合一：`client.js` 改为构建产物（`client.src.js` + `scripts/build-client.mjs`），降级路径直接内联 `lib/shim.cjs`，手写的 rect / innerWidth / 指针副本删除；CI 增加 `build-client.mjs --check` 防止提交的产物过期。`client.js` 从 40 KB 涨到 83 KB，`pnpm pack` 走 `prepack` 自动重建。
 
 ## 已知缺口
 
 - 0.2.6 的降级 `Config` 路径当时没有可加载性验证，直到 0.2.7 复查才发现；0.2.8 的 `test/config.test.mjs` 与 `test/inject.test.mjs` 补上了这两层。
 - 桌面窗口记忆是**预留接口**：只读 `dshzs:window`，本插件从不写入，所以未实装。需要时改装 `dsh-window-bounds`（全平台）或 `dsh-window-state`（仅 Windows），详见 README。
-- 降级路径（`client.js` 内那份 shim）与 `lib/shim.cjs` 是两套实现，只在共同覆盖的 rect / 窗口尺寸 / 指针三项上行为一致。
 - 0.1.3 提到的「对已被处理的按键让路」（`event.defaultPrevented`）在当前 `handleZoomKey` 里不存在：它只做 `preventDefault()` + `stopPropagation()`，不判断前面是否已处理。
