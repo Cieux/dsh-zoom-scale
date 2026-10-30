@@ -23,6 +23,11 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund --ignore-scripts
 
+      # client.js is a build artifact (the fallback shim is compiled in from lib/shim.cjs). A stale
+      # commit would ship geometry code that no longer matches the head script.
+      - name: Generated client is up to date
+        run: node scripts/build-client.mjs --check
+
       - name: Unit tests
         shell: bash
         run: |
