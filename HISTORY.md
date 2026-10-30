@@ -120,8 +120,18 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - 命名统一：`client.js` 的 `SCALE_KEY` / `SCALE_COOKIE` / `LOCALE_NAMESPACE`，shim 的 `SCALE_PROPERTY` / `MEDIA_QUERY_STATE`（Symbol 描述改为 `dshzs:mediaQuery`）。
 - 新测试：`util`（3）、字典 key 一致（1）、常量漂移（2）。
 
+## 0.2.8
+
+- 修复：没有 `schemastery` 时 `Config` 导出 `{}` —— Cordis 把 truthy 的 `Config` 当 schema，在 `apply` 之前调 `Config['~standard'].validate()`，空对象让 fiber 被拒（插件装着但从不运行）。兜底改为 `undefined`。
+- `restoreZoom` 在页面契约持有者没有 `dispose` 时回落到 `set(100)`，不再在清理中途抛错。
+- `settle()` 在宿主没有 `requestAnimationFrame` 时跳过补帧，不再从 `set()` 抛出去。
+- `dispose()` 摘掉 stand-in 挂在原生 `MediaQueryList` 上的 `change` relay。
+- 新测试：`test/inject.test.mjs`（端到端求值组装后的 head 脚本，2 条）、`test/config.test.mjs`（Config 形状，2 条）。
+- 升级提示：0.2.5 起 bundle patch 的 id 是 `dsh-zoom-scale`，但 profile 自己的 `cordis.patch.yml` 不会自动迁移；若仍写着 `- id: zoom`，那条覆盖的是一个不存在的条目，插件会静默不加载（实机表现为 `window.__dshzs` 为 `undefined`）。改 id 后重启即可。
+
 ## 已知缺口
 
+- 0.2.6 的降级 `Config` 路径当时没有可加载性验证，直到 0.2.7 复查才发现；0.2.8 的 `test/config.test.mjs` 与 `test/inject.test.mjs` 补上了这两层。
 - 桌面窗口记忆是**预留接口**：只读 `dshzs:window`，本插件从不写入，所以未实装。需要时改装 `dsh-window-bounds`（全平台）或 `dsh-window-state`（仅 Windows），详见 README。
 - 降级路径（`client.js` 内那份 shim）与 `lib/shim.cjs` 是两套实现，只在共同覆盖的 rect / 窗口尺寸 / 指针三项上行为一致。
 - 0.1.3 提到的「对已被处理的按键让路」（`event.defaultPrevented`）在当前 `handleZoomKey` 里不存在：它只做 `preventDefault()` + `stopPropagation()`，不判断前面是否已处理。

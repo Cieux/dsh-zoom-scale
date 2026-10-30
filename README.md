@@ -58,7 +58,7 @@ Install only one. They write different keys but drive the same window, so the la
 dsh plugin add /path/to/dsh-zoom-scale
 
 # or from the packaged artifact
-dsh plugin add ./dsh-zoom-scale-0.2.7.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.8.tgz
 ```
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
@@ -66,6 +66,7 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Compatibility
 
 - **DSH 0.1.7 or newer.** The head script is delivered through `webserver/index-inject`, and 0.1.7-rc.1 is the first release whose published packages provide it. 0.1.0–0.1.6 were not tested. `schemastery` is loaded optionally, so a profile that carries only this plugin still boots (the configurable scale is then absent and the seed stays at 100 %).
+- **Upgrading from 0.2.4 or earlier: rename the patch id.** The bundle patch id is `dsh-zoom-scale` since 0.2.5, but a profile's own `cordis.patch.yml` is not migrated for you. If it still carries `- id: zoom`, that entry covers something that no longer exists and the plugin silently does not load (no head script, no `window.__dshzs`). Rename the id in the profile file and restart.
 - **Do not set `zoom` on the root.** The shim owns `html { zoom }`; a second `html` declaration overwrites it (or is overwritten, depending on cascade order) and desynchronises every conversion. `zoom` on a descendant multiplies with the root zoom, so leave `zoom` alone outside the shim.
 - **Do not use `transform: scale()` to zoom.** It multiplies with the root zoom, creates a containing block that re-anchors `position: fixed` overlays (the shim cannot correct that), makes `getBoundingClientRect` disagree with the conversions, and stretches glyphs instead of re-rasterising them.
 - **Do not write `--dshzs-scale`.** The shim rewrites it on every change; an inline value on `<html>` wins over the shim's stylesheet and breaks every converted length. Read the variable, never write it.
@@ -77,12 +78,11 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Changelog
 
 <details open>
-<summary>0.2.7 (latest)</summary>
+<summary>0.2.8 (latest)</summary>
 
-- **Refactor**: `escapeScriptText` moved to `lib/util.cjs` so it can be tested on its own, and it now neutralises a `</script` that sits at the end of the injected source too.
-- **Refactor**: persistence keys and the scale range live in `lib/zoom-constants.cjs`; `client.js` is an IIFE and keeps its own literals, and a test fails when the two drift apart.
-- **Naming**: `SCALE_KEY` / `SCALE_COOKIE` / `LOCALE_NAMESPACE` in `client.js`, `SCALE_PROPERTY` / `MEDIA_QUERY_STATE` in the shim.
-- **Tests**: `util` (3), dictionary key parity (1), constants drift (2).
+- **Fix**: the no-`schemastery` fallback exported `{}` for `Config`. Cordis treats a truthy `Config` as a schema and calls `Config['~standard'].validate()` before `apply`, so an empty object rejected the fiber — the plugin was installed but never ran. The fallback is `undefined` now, which is what "no schema" means to Cordis.
+- **Robustness**: unloading falls back to `set(100)` when the page contract's owner has no `dispose`; `settle()` skips the animation frame when the embedder has none; `dispose()` detaches the `change` relays the stand-ins put on native lists.
+- **Tests**: `test/inject.test.mjs` evaluates the assembled head script (row shape, no bare `</script`, `__dshzs.get()` reaches the seed, a second install hands over instead of stacking); `test/config.test.mjs` pins the Config shape that made 0.2.6 fail.
 
 </details>
 
@@ -152,7 +152,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 dsh plugin add /path/to/dsh-zoom-scale
 
 # 或安装打包产物
-dsh plugin add ./dsh-zoom-scale-0.2.7.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.8.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
@@ -160,6 +160,7 @@ dsh plugin add ./dsh-zoom-scale-0.2.7.tgz
 ## 与其它 CSS / 插件共处
 
 - **需要 DSH 0.1.7 及以上**：head 脚本经 `webserver/index-inject` 注入，0.1.7-rc.1 是查证过第一个提供该事件的发布；0.1.0–0.1.6 未验证。`schemastery` 改为可选加载，所以只装本插件的干净 profile 也能启动（此时没有可配置的缩放项，种子保持 100 %）。
+- **从 0.2.4 及更早升级：记得改 patch id**：bundle patch 的 id 从 0.2.5 起是 `dsh-zoom-scale`，但 profile 自己的 `cordis.patch.yml` 不会自动迁移。如果里面还写着 `- id: zoom`，那条覆盖的是一个已不存在的条目，插件会**静默不加载**（没有 head 脚本、也没有 `window.__dshzs`）。把 id 改掉再重启。
 - **不要给根元素写 `zoom`**：`html { zoom }` 归 shim 所有，再写一条会覆盖它（或被它覆盖，取决于层叠顺序），换算随之错位；而**后代元素**上的 `zoom` 会与根缩放相乘，所以 shim 之外不要碰 `zoom`。
 - **不要用 `transform: scale()` 做缩放**：它会与根缩放相乘，创建新的包含块使 `position: fixed` 浮层改相对它定位（shim 修正不了），让 `getBoundingClientRect` 与换算结果不一致，而且文字是被拉伸而非重新栅格化。
 - **不要写 `--dshzs-scale`**：shim 每次换档都会重写它；写在 `<html>` 内联样式上反而会赢过 shim 的样式表，让所有换算长度失效。请读它，不要写它。
@@ -171,12 +172,11 @@ dsh plugin add ./dsh-zoom-scale-0.2.7.tgz
 ## 变更记录
 
 <details open>
-<summary>0.2.7（最新）</summary>
+<summary>0.2.8（最新）</summary>
 
-- **重构**：`escapeScriptText` 移到 `lib/util.cjs` 以便单独测试；顺带补上「`</script` 位于注入源码末尾」这一漏转义。
-- **重构**：持久化键与缩放范围收进 `lib/zoom-constants.cjs`；`client.js` 是 IIFE、保留自己的字面量，由测试保证两边不漂移。
-- **命名**：`client.js` 的 `SCALE_KEY` / `SCALE_COOKIE` / `LOCALE_NAMESPACE`，shim 的 `SCALE_PROPERTY` / `MEDIA_QUERY_STATE`。
-- **测试**：`util`（3）、字典 key 一致（1）、常量漂移（2）。
+- **修复**：没有 `schemastery` 时的兜底把 `Config` 导成 `{}`。Cordis 会把 truthy 的 `Config` 当作 schema，在 `apply` 之前调用 `Config['~standard'].validate()`，空对象直接让 fiber 被拒 —— 插件装着却从不运行。兜底改为 `undefined`，这才是 Cordis 眼里「没有 schema」。
+- **健壮性**：页面契约的持有者没有 `dispose` 时，卸载回落到 `set(100)`；`settle()` 在宿主没有 rAF 时跳过补帧；`dispose()` 摘掉 stand-in 挂在原生列表上的 `change` relay。
+- **测试**：`test/inject.test.mjs` 真的求值组装后的 head 脚本（行形状、无裸 `</script`、`__dshzs.get()` 拿到种子、二次安装交接不叠加）；`test/config.test.mjs` 钉住让 0.2.6 失败的那个 Config 形状。
 
 </details>
 
