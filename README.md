@@ -24,13 +24,21 @@ Interface zoom for **DeepSeek Harness (DSH)**. Scales the whole Web / Desktop UI
 
 ## What the shim converts
 
+<details>
+<summary>What gets converted, and how stylesheets are kept in step</summary>
+
 Chromium reports rects, window size and pointer coordinates in visual pixels after `html { zoom }`, while CSS lengths stay in layout pixels — every `position: fixed` overlay would drift. The shim divides that back out, roughly for: element and Range rects, window and `VisualViewport` metrics, scrolling APIs, pointer and wheel coordinates, hit testing, SVG screen matrices, viewport units (`vw/vh/vmin/vmax` → `calc(… / var(--dshzs-scale))`), media-query bounds and `devicePixelRatio`. Every step is guarded on its own, so a missing API degrades one behaviour instead of the whole zoom.
 
 ### Stylesheet coverage
 
 Converted declarations follow `--dshzs-scale`, so a scale change only re-derives media-query bounds and no stylesheet is rescanned. New CSS is caught by a `MutationObserver`, the `adoptedStyleSheets` setter, `CSSStyleSheet.insertRule` / `replaceSync`, and a capture-phase `load` listener.
 
+</details>
+
 ## Desktop window memory
+
+<details>
+<summary>Reserved contract and the plugins that implement it today</summary>
 
 **Reserved, not implemented.** The head script reads `localStorage['dshzs:window']` and, under the `dsh-app:` protocol the desktop shell uses, restores the main window with `resizeTo` / `moveTo`. This plugin never writes that key, so the branch does nothing today; it is kept only as the contract a later implementation would fill.
 
@@ -51,6 +59,8 @@ If you need the feature now, install one of these instead:
 
 Install only one. They write different keys but drive the same window, so the last writer wins. Neither needs a change here: a window resize needs no hook, because `vw` / `vh` are already rewritten to `calc(… / var(--dshzs-scale))`.
 
+</details>
+
 ## Install
 
 ```bash
@@ -65,6 +75,9 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 
 ## Compatibility
 
+<details>
+<summary>Contract rules when other CSS or plugins are involved</summary>
+
 - **DSH 0.1.7 or newer.** The head script is delivered through `webserver/index-inject`, and 0.1.7-rc.1 is the first release whose published packages provide it. 0.1.0–0.1.6 were not tested. `schemastery` is loaded optionally, so a profile that carries only this plugin still boots (the configurable scale is then absent and the seed stays at 100 %).
 - **Upgrading from 0.2.4 or earlier: rename the patch id.** The bundle patch id is `dsh-zoom-scale` since 0.2.5, but a profile's own `cordis.patch.yml` is not migrated for you. If it still carries `- id: zoom`, that entry covers something that no longer exists and the plugin silently does not load (no head script, no `window.__dshzs`). Rename the id in the profile file and restart.
 - **Do not set `zoom` on the root.** The shim owns `html { zoom }`; a second `html` declaration overwrites it (or is overwritten, depending on cascade order) and desynchronises every conversion. `zoom` on a descendant multiplies with the root zoom, so leave `zoom` alone outside the shim.
@@ -74,6 +87,8 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 - **Colours: use the `--dsw-*` tokens.** Hard-coded colours do not follow the dark theme.
 - **To read the current scale**, use `window.__dshzs?.get()` or `html[data-dshzs]` (published by the head shim itself, absent at 100 %). Do not read `documentElement.style.zoom`: in shim mode the zoom lives in a `<style>` element and only the fallback path writes it inline. At 100 % that style is empty and `data-dshzs` is absent — that does not mean the plugin is missing.
 - **Do not install a second shim.** `window.__dshzs` has one owner; wrapping the same properties again divides every rect twice. Drive the existing object with `set()`.
+
+</details>
 
 ## Changelog
 
@@ -119,13 +134,21 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 
 ## shim 换算什么
 
+<details>
+<summary>换算覆盖的范围，以及样式表如何跟上</summary>
+
 `html { zoom }` 之后，Chromium 在窗口像素里报告 rect、窗口尺寸和指针坐标，而 CSS 长度仍在布局像素里 —— 每个 `position: fixed` 浮层都会漂移。shim 把这些量除回去，大致覆盖：元素与 Range 的 rect、窗口与 `VisualViewport` 尺寸、滚动 API、指针与滚轮坐标、命中测试、SVG 屏幕矩阵、视口单位（`vw/vh/vmin/vmax` → `calc(… / var(--dshzs-scale))`）、媒体查询边界与 `devicePixelRatio`。每一步单独兜底：某个 API 缺失只退化一项行为，不会连带停掉整个缩放。
 
 ### 样式表覆盖
 
 换算后的声明通过 `--dshzs-scale` 跟随缩放，所以换档时只需重新推导媒体查询边界，不会重扫样式表。新来的 CSS 由 `MutationObserver`、`adoptedStyleSheets` 的 setter、`CSSStyleSheet.insertRule` / `replaceSync` 以及捕获阶段的 `load` 监听收拢。
 
+</details>
+
 ## 桌面窗口记忆
+
+<details>
+<summary>预留契约，以及现在就能实现它的插件</summary>
 
 **预留接口，未实装。** head 脚本会读 `localStorage['dshzs:window']`，在桌面壳使用的 `dsh-app:` 协议下用 `resizeTo` / `moveTo` 还原主窗口。本插件从不写这个键，所以这条分支目前不会生效 —— 它只是留给将来实装时用的契约。
 
@@ -146,6 +169,8 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 
 两者只装一个：键不同，但操作的是同一个窗口，谁后跑谁赢。装哪个都不需要改本插件 —— 窗口尺寸变化不需要钩子，`vw` / `vh` 已被改写成 `calc(… / var(--dshzs-scale))`。
 
+</details>
+
 ## 安装
 
 ```bash
@@ -160,6 +185,9 @@ dsh plugin add ./dsh-zoom-scale-0.2.9.tgz
 
 ## 与其它 CSS / 插件共处
 
+<details>
+<summary>与其它 CSS / 插件共处时的契约规则</summary>
+
 - **需要 DSH 0.1.7 及以上**：head 脚本经 `webserver/index-inject` 注入，0.1.7-rc.1 是查证过第一个提供该事件的发布；0.1.0–0.1.6 未验证。`schemastery` 改为可选加载，所以只装本插件的干净 profile 也能启动（此时没有可配置的缩放项，种子保持 100 %）。
 - **从 0.2.4 及更早升级：记得改 patch id**：bundle patch 的 id 从 0.2.5 起是 `dsh-zoom-scale`，但 profile 自己的 `cordis.patch.yml` 不会自动迁移。如果里面还写着 `- id: zoom`，那条覆盖的是一个已不存在的条目，插件会**静默不加载**（没有 head 脚本、也没有 `window.__dshzs`）。把 id 改掉再重启。
 - **不要给根元素写 `zoom`**：`html { zoom }` 归 shim 所有，再写一条会覆盖它（或被它覆盖，取决于层叠顺序），换算随之错位；而**后代元素**上的 `zoom` 会与根缩放相乘，所以 shim 之外不要碰 `zoom`。
@@ -169,6 +197,8 @@ dsh plugin add ./dsh-zoom-scale-0.2.9.tgz
 - **颜色用 `--dsw-*` 令牌**：硬编码颜色不会跟随暗色主题。
 - **判断当前缩放**用 `window.__dshzs?.get()`（百分比）或 `html[data-dshzs]`（由 head shim 自己发布，100 % 时不存在）。不要读 `documentElement.style.zoom`：shim 模式下 zoom 写在 `<style>` 里，只有降级路径才写内联；100 % 时那条样式表是空的、也没有 `data-dshzs`，但这不代表插件没装。
 - **不要再装一套 shim**：`window.__dshzs` 只有一个持有者，重复包装同一批属性会让每个 rect 被除两次。要接管请调用它的 `set()`。
+
+</details>
 
 ## 变更记录
 
