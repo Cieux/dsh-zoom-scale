@@ -571,7 +571,12 @@
       // Unloading hands the page back: dispose reverts every patch the shim installed, drops the
       // `window.__dshzs` service object, and resets the document to 100 % on its own. Only calling
       // set(100) would leave one patched prototype per API behind for the rest of the page's life.
-      shim.dispose();
+      // The page contract only promises get/set, though — another scale implementation may drive
+      // the variable without exposing dispose, and unload must not throw halfway through cleanup.
+      if (typeof shim.dispose === 'function') shim.dispose();
+      else shim.set(DEFAULT_SCALE);
+      // A foreign set(100) may not remove the attribute the way ours does.
+      root.removeAttribute('data-dshzs');
       return;
     }
     if (replacedZoom) root.style.setProperty('zoom', replacedZoom);

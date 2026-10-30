@@ -20,8 +20,12 @@ function requireSchemastery() {
 
 const z = requireSchemastery()
 
+// `undefined`, not `{}`: Cordis's resolveConfig treats a truthy Config as a schema and calls
+// `Config['~standard'].validate(...)` before apply runs. An empty object is truthy without that
+// member, so the fiber rejects and apply never executes — the plugin would be installed and dead.
+// `undefined` is what "this plugin has no schema" means there.
 export const Config = z === null
-  ? {}
+  ? undefined
   : z.object({
     // Must match MIN_SCALE / MAX_SCALE / STEP in client.js: the head script installs this value
     // before the client runs, and the client drops anything outside its own range on load.
