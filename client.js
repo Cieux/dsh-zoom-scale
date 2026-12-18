@@ -498,7 +498,17 @@
                 }
             });
         };
-        const rect = (r) => (z === 1 ? r : new DOMRect(r.x / z, r.y / z, r.width / z, r.height / z));
+        // The zoomed layout rounds lengths to 1/64 px afterwards: at 110 % a 1 px box measures
+        // 0.994318 px. A width probe that decides on `>= 1` then reads "too small" although the author
+        // asked for exactly one pixel. Snap a value within that rounding error of an integer back to
+        // the integer, so measurements at any scale read like they do at 100 %.
+        const snap = (value) => {
+            if (z === 1)
+                return value;
+            const rounded = Math.round(value);
+            return Math.abs(value - rounded) < 0.02 ? rounded : value;
+        };
+        const rect = (r) => (z === 1 ? r : new DOMRect(snap(r.x / z), snap(r.y / z), snap(r.width / z), snap(r.height / z)));
         // Each conversion is optional: one missing API must not take the whole shim (and with it the
         // zoom) down. A skipped step degrades one behaviour, not the page.
         const attempt = (label, fn) => {
@@ -692,6 +702,44 @@
                     },
                 });
             }
+        });
+        // ResizeObserver content boxes are computed by the renderer too. Unlike getBoundingClientRect,
+        // Chrome already reports them in unzoomed CSS pixels, so they must not be divided — but it
+        // quantizes them down to 1/64 px: a 1 px probe reads 0.984375 while a fractional scale is
+        // active. Snap those back like rect() does, so a `contentRect.width >= 1` probe (DSH 0.3.0's
+        // session panel dock check) agrees with the one-pixel box the author declared.
+        attempt('resize observer entries', () => {
+            const sizes = (box) => {
+                if (box === null || z === 1)
+                    return box;
+                const list = [];
+                for (const entry of box)
+                    list.push(Object.freeze({ inlineSize: snap(entry.inlineSize), blockSize: snap(entry.blockSize) }));
+                return Object.freeze(list);
+            };
+            for (const name of ['contentBoxSize', 'borderBoxSize']) {
+                const found = owner(ResizeObserverEntry.prototype, name);
+                const get = found === null ? undefined : Object.getOwnPropertyDescriptor(found, name)?.get;
+                if (get === undefined)
+                    continue;
+                patch(found, name, {
+                    get() {
+                        return sizes(get.call(this));
+                    },
+                });
+            }
+            const found = owner(ResizeObserverEntry.prototype, 'contentRect');
+            const get = found === null ? undefined : Object.getOwnPropertyDescriptor(found, 'contentRect')?.get;
+            if (get === undefined)
+                return;
+            patch(found, 'contentRect', {
+                get() {
+                    const value = get.call(this);
+                    if (value === null || z === 1)
+                        return value;
+                    return new DOMRectReadOnly(snap(value.x), snap(value.y), snap(value.width), snap(value.height));
+                },
+            });
         });
         // Hit tests take window pixels; callers now pass CSS pixels.
         for (const name of [
