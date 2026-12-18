@@ -141,6 +141,15 @@ DSH 大量 CSS 由 CSS-in-JS 在运行时插入，静态扫描样式表看不到
 - `npm run check` 覆盖 `lib/util.cjs` / `lib/zoom-constants.cjs` / `lib/prefs.cjs`；`test:browser` 同时跑 geometry 与 fallback。
 - 两份 shim 合一：`client.js` 改为构建产物（`client.src.js` + `scripts/build-client.mjs`），降级路径直接内联 `lib/shim.cjs`，手写的 rect / innerWidth / 指针副本删除；CI 增加 `build-client.mjs --check` 防止提交的产物过期。`client.js` 从 40 KB 涨到 83 KB，`pnpm pack` 走 `prepack` 自动重建。
 
+## 0.2.10
+
+- **现象**（2026-12-18 用户反馈）：DSH 0.3.0 新增的「会话面板」在缩放后消失，只在 75 / 100 / 125 / 150 % 等档位出现。
+- **根因**：面板的停靠判定读 `ResizeObserverEntry.contentRect.width >= 1`，探针是一个 `width: 1px` 的隐藏元素（`.dockProbe`）。Chromium 的像素吸附让 1 px 在 `zoom` 下报成 0.984375（63/64），于是除整档外都 `< 1`，判定「放不下」→ 面板隐藏。shim 之前只换算 `getBoundingClientRect`，未处理 `ResizeObserverEntry`。
+- **语义**：`ResizeObserver` 的 `contentRect` / `contentBoxSize` / `borderBoxSize` 本来就在布局 CSS 像素里（不能用除 z 去换算），要修正的只是被吸附掉的 `1`。
+- **修复**：`lib/shim.cjs` 新增 `snap()`（与整数差 < 0.02 px 吸附回该整数）；`rect()`（`getBoundingClientRect`）与新增的 `resize observer entries` 补丁（`contentRect` 返回 `DOMRectReadOnly`，`contentBoxSize` / `borderBoxSize` 返回冻结的 `{inlineSize, blockSize}` 数组）都使用它。10.4 px 这类真实小数不受影响；探针宽 0（确实没空间）仍会被判为 insufficient。
+- **测试**：`browser/geometry.mjs` 增两条 —— 1 px 探针在 11 个缩放档都读 1 px；110 % 下 10.4 px 不被吸附。
+- **隔离复验**（DSH 0.3.0-rc.4，verify030，真实窗口 3848 px 宽）：75–200 % 共 19 档 `[data-session-panel]` 全部 `docked`；1100 px 窄视口下 100 / 110 / 125 % 仍正确隐藏。
+
 ## 已知缺口
 
 - 0.2.6 的降级 `Config` 路径当时没有可加载性验证，直到 0.2.7 复查才发现；0.2.8 的 `test/config.test.mjs` 与 `test/inject.test.mjs` 补上了这两层。

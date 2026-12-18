@@ -329,3 +329,62 @@ test('styles inside a shadow root are converted', async () => {
     await page.close()
     assert.equal(height, '720px', '100vh left unconverted renders 1125 px tall at 125 %')
   })
+
+// ---------------------------------------------------------------------------
+// DSH 0.3.0's session panel docks on a ResizeObserver probe: it measures a `width:1px;
+// max-width:1px` box and docks only while `entry.contentRect.width >= 1`. CSS zoom quantizes
+// that box to 0.984375 at a fractional scale, so the panel vanished at every step but the ones
+// that land on whole zoomed pixels (75/100/125/150/175/200). The quantized reading has to come
+// back as the one pixel the author declared, at every scale.
+// ---------------------------------------------------------------------------
+test('a 1 px ResizeObserver probe reads as 1 px at every scale', async () => {
+    const page = await open({ scale: 100 })
+    const out = await page.evaluate(async () => {
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position:absolute;width:1px;max-width:1px;height:0;visibility:hidden'
+      document.body.append(probe)
+      const read = () => new Promise((resolve) => {
+        const ro = new ResizeObserver(([entry]) => {
+          ro.disconnect()
+          resolve({
+            contentRect: entry.contentRect.width,
+            contentBox: entry.contentBoxSize[0].inlineSize,
+            borderBox: entry.borderBoxSize[0].inlineSize,
+            rect: probe.getBoundingClientRect().width,
+          })
+        })
+        ro.observe(probe)
+      })
+      const seen = []
+      for (const scale of [75, 80, 95, 105, 110, 115, 130, 145, 160, 185, 200]) {
+        window.__shim.set(scale)
+        const entry = await read()
+        seen.push({ scale, ...entry })
+      }
+      probe.remove()
+      return seen
+    })
+    await page.close()
+    for (const entry of out) {
+      assert.equal(entry.contentRect, 1, `contentRect.width at ${entry.scale}%`)
+      assert.equal(entry.contentBox, 1, `contentBoxSize.inlineSize at ${entry.scale}%`)
+      assert.equal(entry.borderBox, 1, `borderBoxSize.inlineSize at ${entry.scale}%`)
+      assert.equal(entry.rect, 1, `getBoundingClientRect().width at ${entry.scale}%`)
+    }
+  })
+
+test('snapping does not round an ordinary fractional length', async () => {
+    const page = await open({ scale: 110 })
+    const width = await page.evaluate(() => new Promise((resolve) => {
+      const box = document.createElement('div')
+      box.style.cssText = 'position:absolute;width:10.4px;height:0;visibility:hidden'
+      document.body.append(box)
+      const ro = new ResizeObserver(([entry]) => {
+        ro.disconnect()
+        resolve(entry.contentRect.width)
+      })
+      ro.observe(box)
+    }))
+    await page.close()
+    assert.ok(Math.abs(width - 10.4) < 0.03, `10.4 px stays ~10.4 px, got ${width}`)
+  })

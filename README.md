@@ -27,7 +27,7 @@ Interface zoom for **DeepSeek Harness (DSH)**. Scales the whole Web / Desktop UI
 <details>
 <summary>What gets converted, and how stylesheets are kept in step</summary>
 
-Chromium reports rects, window size and pointer coordinates in visual pixels after `html { zoom }`, while CSS lengths stay in layout pixels — every `position: fixed` overlay would drift. The shim divides that back out, roughly for: element and Range rects, window and `VisualViewport` metrics, scrolling APIs, pointer and wheel coordinates, hit testing, SVG screen matrices, viewport units (`vw/vh/vmin/vmax` → `calc(… / var(--dshzs-scale))`), media-query bounds and `devicePixelRatio`. Every step is guarded on its own, so a missing API degrades one behaviour instead of the whole zoom.
+Chromium reports rects, window size and pointer coordinates in visual pixels after `html { zoom }`, while CSS lengths stay in layout pixels — every `position: fixed` overlay would drift. The shim divides that back out, roughly for: element and Range rects, window and `VisualViewport` metrics, scrolling APIs, pointer and wheel coordinates, hit testing, SVG screen matrices, viewport units (`vw/vh/vmin/vmax` → `calc(… / var(--dshzs-scale))`), media-query bounds and `devicePixelRatio`. `ResizeObserverEntry` reads (`contentRect`, `contentBoxSize`, `borderBoxSize`) are already layout CSS pixels, so they are not divided; values that pixel snapping pushed just below an integer (1 px reads 0.984375) are snapped back. Every step is guarded on its own, so a missing API degrades one behaviour instead of the whole zoom.
 
 ### Stylesheet coverage
 
@@ -68,7 +68,7 @@ Install only one. They write different keys but drive the same window, so the la
 dsh plugin add /path/to/dsh-zoom-scale
 
 # or from the packaged artifact
-dsh plugin add ./dsh-zoom-scale-0.2.9.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.10.tgz
 ```
 
 After installation reload DSH (a restart is recommended for the desktop app). The "Interface zoom" row appears under Settings → General.
@@ -93,13 +93,10 @@ After installation reload DSH (a restart is recommended for the desktop app). Th
 ## Changelog
 
 <details open>
-<summary>0.2.9 (latest)</summary>
+<summary>0.2.10 (latest)</summary>
 
-- **Fix**: a Ctrl+wheel step takes its direction from the current event again, so the wheel feels immediate; the accumulator only decides whether a step has been earned. 0.2.8 derived the direction from the accumulator, which made a reversed gesture lag.
-- **Fix**: `normalizeScale(null)` returns the default (100 %). `Number(null)` is 0, which used to clamp to `MIN_SCALE` (75 %).
-- **Refactor**: the preference math (`normalizeScale`, `parseStoredScale`, `parseCookieScale`) lives in `lib/prefs.cjs` with edge-case tests. `client.js` keeps inlined copies and `test/prefs.test.mjs` extracts them from the source to prove the two agree.
-- **Tests**: `browser/fallback.mjs` compares the client's fallback shim with `lib/shim.cjs` on rects, window metrics and pointer coordinates at 125/150/200 %.
-- **Build**: `client.js` is generated. The fallback geometry shim is compiled in from `lib/shim.cjs` by `scripts/build-client.mjs`, so both halves run one implementation instead of a hand-written subset; CI fails when the committed artifact is stale.
+- **Fix**: DSH 0.3's session panel disappeared at most zoom levels. Its dock probe is a 1 CSS px element and the panel checks `ResizeObserverEntry.contentRect.width >= 1`; Chromium's pixel snapping reports that probe as 0.984375 at fractional zoom, so the panel concludes it does not fit and hides. The shim now snaps observer rects and box sizes that land within 0.02 px of an integer, and the probe reads 1 px at every step again.
+- **Converted coverage**: `ResizeObserverEntry.contentRect`, `contentBoxSize` and `borderBoxSize` go through the shim now (they are already layout CSS pixels — only snapping is applied, not division). A genuine fractional length such as 10.4 px is left untouched, and a panel that truly does not fit still hides.
 
 </details>
 
@@ -138,7 +135,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 <details>
 <summary>换算覆盖的范围，以及样式表如何跟上</summary>
 
-`html { zoom }` 之后，Chromium 在窗口像素里报告 rect、窗口尺寸和指针坐标，而 CSS 长度仍在布局像素里 —— 每个 `position: fixed` 浮层都会漂移。shim 把这些量除回去，大致覆盖：元素与 Range 的 rect、窗口与 `VisualViewport` 尺寸、滚动 API、指针与滚轮坐标、命中测试、SVG 屏幕矩阵、视口单位（`vw/vh/vmin/vmax` → `calc(… / var(--dshzs-scale))`）、媒体查询边界与 `devicePixelRatio`。每一步单独兜底：某个 API 缺失只退化一项行为，不会连带停掉整个缩放。
+`html { zoom }` 之后，Chromium 在窗口像素里报告 rect、窗口尺寸和指针坐标，而 CSS 长度仍在布局像素里 —— 每个 `position: fixed` 浮层都会漂移。shim 把这些量除回去，大致覆盖：元素与 Range 的 rect、窗口与 `VisualViewport` 尺寸、滚动 API、指针与滚轮坐标、命中测试、SVG 屏幕矩阵、视口单位（`vw/vh/vmin/vmax` → `calc(… / var(--dshzs-scale))`）、媒体查询边界与 `devicePixelRatio`。`ResizeObserverEntry` 的 `contentRect` / `contentBoxSize` / `borderBoxSize` 本来就是布局像素，不除缩放，只把被像素吸附压到整数以下的读数（如 1 px → 0.984375）吸附回原整数。每一步单独兜底：某个 API 缺失只退化一项行为，不会连带停掉整个缩放。
 
 ### 样式表覆盖
 
@@ -179,7 +176,7 @@ DeepSeek Harness（DSH）Web / Desktop 界面的整体缩放插件。把整个 U
 dsh plugin add /path/to/dsh-zoom-scale
 
 # 或安装打包产物
-dsh plugin add ./dsh-zoom-scale-0.2.9.tgz
+dsh plugin add ./dsh-zoom-scale-0.2.10.tgz
 ```
 
 安装后重载 DSH（桌面应用建议重启），在 设置 → 通用设置 中即可看到「界面缩放」一行。
@@ -204,13 +201,10 @@ dsh plugin add ./dsh-zoom-scale-0.2.9.tgz
 ## 变更记录
 
 <details open>
-<summary>0.2.9（最新）</summary>
+<summary>0.2.10（最新）</summary>
 
-- **修复**：Ctrl+滚轮的一步方向回到「本次事件」，滚动立即跟手；累加器只决定「够不够一步」。0.2.8 用累计值定方向，反向手势会有滞后感。
-- **修复**：`normalizeScale(null)` 返回默认值 100 %。`Number(null)` 是 0，此前会被夹到 `MIN_SCALE`（75 %）。
-- **重构**：偏好数学（`normalizeScale`、`parseStoredScale`、`parseCookieScale`）收进 `lib/prefs.cjs` 并补边界测试；`client.js` 保留内联副本，`test/prefs.test.mjs` 从源码里提取这些函数，证明两份一致。
-- **测试**：`browser/fallback.mjs` 在 125/150/200 % 下对比 client 降级 shim 与 `lib/shim.cjs` 的 rect、窗口尺寸与指针坐标。
-- **构建**：`client.js` 改为构建产物：降级几何 shim 由 `scripts/build-client.mjs` 从 `lib/shim.cjs` 内联进来，两半共用一份实现，不再是手写的子集；提交的产物过期时 CI 会失败。
+- **修复**：DSH 0.3 的会话面板在非整档缩放下消失。面板用一个 1 CSS px 的探针判定能否停靠（`ResizeObserverEntry.contentRect.width >= 1`），而 Chromium 的像素吸附在非整档缩放下会把这个探针报成 0.984375，面板便判定「放不下」而隐藏。shim 现在把落在整数 ±0.02 px 内的观测值吸附回那个整数，探针每一档都重新读回 1 px。
+- **换算范围**：`ResizeObserverEntry.contentRect`、`contentBoxSize`、`borderBoxSize` 现在也经 shim 返回（它们本来就是布局 CSS 像素：只做吸附，不除缩放）。真实的小数长度（如 10.4 px）不受影响，窗口确实放不下时面板仍会隐藏。
 
 </details>
 
